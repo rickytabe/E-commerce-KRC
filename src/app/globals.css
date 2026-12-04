@@ -1,26 +1,113 @@
 @import "tailwindcss";
 
+/*
+  KRC storefront: conventional e-commerce UI.
+  Palette from the Kerosene Republic logo: black and white,
+  with the globe's land green and ocean blue as accents.
+*/
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --krc-ink: #111318; /* text, header bar */
+  --krc-ink-2: #3b3f47; /* secondary text */
+  --krc-muted: #646a74; /* meta text (4.9:1 on white) */
+  --krc-line: #e2e4e8;
+  --krc-surface: #f3f4f6; /* page background */
+  --krc-green: #2f7a1f; /* primary actions (globe land) */
+  --krc-green-hover: #26661a;
+  --krc-green-tint: #eaf4e4;
+  --krc-blue: #1768aa; /* links (globe ocean) */
+  --krc-blue-tint: #e8f1fa;
+  --krc-red: #c4281c; /* discounts */
+  --krc-amber: #a35200; /* low stock (5.2:1 on white) */
+  --krc-star: #f2a900;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-ink: var(--krc-ink);
+  --color-ink-2: var(--krc-ink-2);
+  --color-muted: var(--krc-muted);
+  --color-line: var(--krc-line);
+  --color-surface: var(--krc-surface);
+  --color-green: var(--krc-green);
+  --color-green-hover: var(--krc-green-hover);
+  --color-green-tint: var(--krc-green-tint);
+  --color-blue: var(--krc-blue);
+  --color-blue-tint: var(--krc-blue-tint);
+  --color-red: var(--krc-red);
+  --color-amber: var(--krc-amber);
+  --color-star: var(--krc-star);
+  --font-sans: var(--font-ui);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scrollbar-color: #b9bec6 var(--krc-surface);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--krc-surface);
+  color: var(--krc-ink);
+  font-family: var(--font-ui), system-ui, sans-serif;
+}
+
+::selection {
+  background: var(--krc-green);
+  color: #fff;
+}
+
+input,
+textarea {
+  caret-color: var(--krc-green);
+}
+
+:focus-visible {
+  outline: 2px solid var(--krc-blue);
+  outline-offset: 2px;
+}
+
+a {
+  text-underline-offset: 0.18em;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@keyframes krc-toast-in {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.toast-in {
+  animation: krc-toast-in 240ms var(--ease-out-expo) both;
+}
+
+@keyframes krc-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.fade-in {
+  animation: krc-fade 400ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-in,
+  .fade-in {
+    animation: none;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T00:00:00Z",
+  "title": "Design System: Kerosene Republic (KRC) Storefront",
+  "extensions": {
+    "colorMeta": {
+      "green": {
+        "role": "primary",
+        "displayName": "Globe Green",
+        "placeholder": false,
+        "cssVar": "--krc-green"
+      },
+      "green-hover": {
+        "role": "primary",
+        "displayName": "Globe Green Hover",
+        "placeholder": false,
+        "cssVar": "--krc-green-hover"
+      },
+      "green-tint": {
+        "role": "primary",
+        "displayName": "Green Tint",
+        "placeholder": false,
+        "cssVar": "--krc-green-tint"
+      },
+      "blue": {
+        "role": "secondary",
+        "displayName": "Ocean Blue",
+        "placeholder": false,
+        "cssVar": "--krc-blue"
+      },
+      "blue-tint": {
+        "role": "secondary",
+        "displayName": "Blue Tint",
+        "placeholder": false,
+        "cssVar": "--krc-blue-tint"
+      },
+      "red": {
+        "role": "tertiary",
+        "displayName": "Discount Red",
+        "placeholder": false,
+        "cssVar": "--krc-red"
+      },
+      "amber": {
+        "role": "tertiary",
+        "displayName": "Low-stock Amber",
+        "placeholder": false,
+        "cssVar": "--krc-amber"
+      },
+      "star": {
+        "role": "tertiary",
+        "displayName": "Star",
+        "placeholder": false,
+        "cssVar": "--krc-star"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "placeholder": false,
+        "cssVar": "--krc-ink"
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "placeholder": false,
+        "cssVar": "--krc-ink-2"
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "placeholder": false,
+        "cssVar": "--krc-muted"
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "placeholder": false,
+        "cssVar": "--krc-line"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "placeholder": false,
+        "cssVar": "--krc-surface"
+      },
+      "nav": {
+        "role": "neutral",
+        "displayName": "Nav Bar",
+        "placeholder": false,
+        "cssVar": null,
+        "note": "Inlined as bg-[#22262d] in site-header.tsx."
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "placeholder": false,
+        "cssVar": null
+      }
+    },
+    "typographyMeta": {
+      "family": "Archivo (next/font/google, --font-ui)",
+      "note": "Single family; hierarchy by weight and size. Prices use .tabular."
+    },
+    "shadows": {
+      "card-hover": "0 6px 20px -6px rgb(17 19 24 / 0.18)",
+      "toast": "0 12px 32px -8px rgb(17 19 24 / 0.28)",
+      "mobile-buy-bar": "0 -4px 16px -6px rgb(17 19 24 / 0.15)",
+      "header": "0 1px 0 var(--krc-line)"
+    },
+    "motion": {
+      "toast-in": "240ms cubic-bezier(0.16,1,0.3,1)",
+      "fade-in": "400ms ease-out",
+      "carousel-interval": "6000ms, paused on hover and under reduced motion",
+      "card-image-hover": "scale 1.03, 300ms ease-out"
+    },
+    "breakpoints": {
+      "sm": "640px",
+      "md": "768px",
+      "lg": "1024px",
+      "xl": "1280px",
+      "2xl": "1536px"
+    }
+  },
+  "components": {
+    "qty-stepper": "src/components/store/qty-stepper.tsx",
+    "product-card": "src/components/store/product-card.tsx",
+    "site-header": "src/components/store/site-header.tsx",
+    "site-footer": "src/components/store/site-footer.tsx",
+    "logo": "src/components/store/logo.tsx",
+    "home-sections": "src/components/store/home.tsx",
+    "listing": "src/components/store/listing.tsx",
+    "product-detail": "src/components/store/product-detail.tsx",
+    "cart-view": "src/components/store/cart-view.tsx",
+    "toast": "src/components/store/store-context.tsx"
+  },
+  "narrative": "Conventional marketplace UI (Amazon/Alibaba business logic) in the KRC logo palette: white bordered cells on a light grey page, one green action color, blue links, high density, honest product naming. Replaces the retired Commemorative Pagne world (Dec 2026)."
+}

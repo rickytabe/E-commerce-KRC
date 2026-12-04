@@ -1,0 +1,186 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Check, X } from "lucide-react";
+import { dict, type Dict, type Lang } from "@/lib/i18n";
+import { createPersistentStore } from "@/lib/persistent-store";
+import { getProduct, imgUrl, unitPriceFor, type Product } from "@/lib/demo-catalog";
+
+/* ------------------------------------------------------------ types */
+
+export type CartLine = {
+  key: string; // product + variant
+  productId: string;
+  color?: string;
+  options: Record<string, string>;
+  qty: number;
+};
+
+export type Selection = { color?: string; options: Record<string, string> };
+
+const EMPTY_CART: CartLine[] = [];
+const EMPTY_LIST: string[] = [];
+
+const cartStore = createPersistentStore<CartLine[]>("krc-cart", EMPTY_CART);
+const wishStore = createPersistentStore<string[]>("krc-wishlist", EMPTY_LIST);
+const langStore = createPersistentStore<Lang>("krc-lang", "en");
+const regionStore = createPersistentStore<string>("krc-region", "Littoral");
+
+export const lineKey = (productId: string, sel: Selection) =>
+  [productId, sel.color ?? "", ...Object.entries(sel.options).sort().map(([k, v]) => `${k}=${v}`)].join("|");
+
+/** Price delta of the selected options. */
+export function optionDelta(p: Product, options: Record<string, string>) {
+  return (p.options ?? []).reduce((sum, g) => {
+    const v = g.values.find((x) => x.label === options[g.name]);
+    return sum + (v?.priceDelta ?? 0);
+  }, 0);
+}
+
+/** Default selection: first colour and first value of each option group. */
+export function defaultSelection(p: Product): Selection {
+  return {
+    color: p.colors?.[0]?.name,
+    options: Object.fromEntries((p.options ?? []).map((g) => [g.name, g.values[0].label])),
+  };
+}
+
+export function lineUnitPrice(p: Product, line: Pick<CartLine, "options" | "qty">) {
+  return unitPriceFor(p.price, line.qty, p.wholesale, optionDelta(p, line.options));
+}
+
+/* ------------------------------------------------------------ context */
+
+type StoreState = {
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  t: Dict;
+  region: string;
+  setRegion: (r: string) => void;
+  cart: CartLine[];
+  cartCount: number;
+  add: (p: Product, sel: Selection, qty?: number) => void;
+  setQty: (key: string, qty: number) => void;
+  remove: (key: string) => void;
+  qtyOf: (key: string) => number;
+  wishlist: string[];
+  toggleWish: (id: string) => void;
+};
+
+const StoreContext = createContext<StoreState | null>(null);
+
+export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const lang = langStore.useValue();
+  const region = regionStore.useValue();
+  const cart = cartStore.useValue();
+  const wishlist = wishStore.useValue();
+  const [toast, setToast] = useState<{ id: number; product: Product } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  const add = useCallback((p: Product, sel: Selection, qty = 1) => {
+    const key = lineKey(p.id, sel);
+    cartStore.set((prev) => {
+      const existing = prev.find((l) => l.key === key);
+      if (existing) {
+        return prev.map((l) => (l.key === key ? { ...l, qty: Math.min(l.qty + qty, p.stock) } : l));
+      }
+      return [...prev, { key, productId: p.id, color: sel.color, options: sel.options, qty: Math.min(qty, p.stock) }];
+    });
+    setToast({ id: Date.now(), product: p });
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setToast(null), 3500);
+  }, []);
+
+  const setQty = useCallback((key: string, qty: number) => {
+    cartStore.set((prev) =>
+      qty <= 0 ? prev.filter((l) => l.key !== key) : prev.map((l) => (l.key === key ? { ...l, qty } : l)),
+    );
+  }, []);
+
+  const remove = useCallback((key: string) => cartStore.set((prev) => prev.filter((l) => l.key !== key)), []);
+
+  const toggleWish = useCallback(
+    (id: string) => wishStore.set((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id])),
+    [],
+  );
+
+  const value = useMemo<StoreState>(
+    () => ({
+      lang,
+      setLang: (l) => langStore.set(l),
+      t: dict[lang],
+      region,
+      setRegion: (r) => regionStore.set(r),
+      cart,
+      cartCount: cart.reduce((n, l) => n + l.qty, 0),
+      add,
+      setQty,
+      remove,
+      qtyOf: (key) => cart.find((l) => l.key === key)?.qty ?? 0,
+      wishlist,
+      toggleWish,
+    }),
+    [lang, region, cart, wishlist, add, setQty, remove, toggleWish],
+  );
+
+  const t = dict[lang];
+
+  return (
+    <StoreContext.Provider value={value}>
+      {children}
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex justify-center px-4 sm:justify-end sm:pr-6">
+        {toast && (
+          <div
+            key={toast.id}
+            className="toast-in pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xl border border-line bg-white p-3 shadow-[0_12px_32px_-8px_rgb(17_19_24/0.28)]"
+          >
+            <span className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-surface">
+              <Image src={imgUrl(toast.product.images[0].src, 120)} alt="" fill sizes="56px" className="object-cover" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-green">
+                <Check className="size-4" strokeWidth={3} aria-hidden />
+                {t.added}
+              </p>
+              <p className="truncate text-sm text-ink">{toast.product.name}</p>
+              <Link href="/cart" className="text-sm font-semibold text-blue hover:underline">
+                {t.viewCart}
+              </Link>
+            </div>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              aria-label={t.close}
+              className="grid size-8 place-items-center rounded-full text-muted hover:bg-surface hover:text-ink"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+        )}
+      </div>
+    </StoreContext.Provider>
+  );
+}
+
+export function useStore() {
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error("useStore must be used inside <StoreProvider>");
+  return ctx;
+}
+
+/** Cart lines joined with their products (skips lines whose product vanished). */
+export function useCartItems() {
+  const { cart } = useStore();
+  return cart.flatMap((line) => {
+    const product = getProduct(line.productId);
+    if (!product) return [];
+    const unit = lineUnitPrice(product, line);
+    return [{ line, product, unit, total: unit * line.qty }];
+  });
+}
