@@ -16,47 +16,74 @@ export const LOW_STOCK = 5;
 
 export async function getOverview() {
   await connection();
-  const [p] = await db
-    .select({
-      active: sql<number>`count(*) filter (where ${products.active})::int`,
-      hidden: sql<number>`count(*) filter (where not ${products.active})::int`,
-      outOfStock: sql<number>`count(*) filter (where ${products.active} and ${products.stock} = 0)::int`,
-      lowStock: sql<number>`count(*) filter (where ${products.active} and ${products.stock} between 1 and ${LOW_STOCK})::int`,
-      stockValue: sql<number>`coalesce(sum(${products.price} * ${products.stock}) filter (where ${products.active}), 0)::bigint`,
-    })
-    .from(products);
-
-  const byStatus = await db.select({ status: orders.status, n: count() }).from(orders).groupBy(orders.status);
   const paidStatuses = ["paid", "packed", "shipped", "delivered"] as const;
-  const [rev] = await db
-    .select({
-      total: sql<number>`coalesce(${sum(orders.total)}, 0)::bigint`,
-      last30: sql<number>`coalesce(sum(${orders.total}) filter (where ${orders.paidAt} > now() - interval '30 days'), 0)::bigint`,
-      count30: sql<number>`count(*) filter (where ${orders.paidAt} > now() - interval '30 days')::int`,
-    })
-    .from(orders)
-    .where(inArray(orders.status, [...paidStatuses]));
-
-  const recent = await db
-    .select({ id: orders.id, reference: orders.reference, customerName: orders.customerName, total: orders.total, status: orders.status, createdAt: orders.createdAt })
-    .from(orders)
-    .orderBy(desc(orders.createdAt))
-    .limit(8);
-
-  const lowStock = await db
-    .select({ id: products.id, name: products.name, stock: products.stock })
-    .from(products)
-    .where(and(eq(products.active, true), lte(products.stock, LOW_STOCK)))
-    .orderBy(asc(products.stock), asc(products.name))
-    .limit(8);
+  // Paid sales per day in shop time (Cameroon), last 30 days including today.
+  const dayExpr = sql<string>`to_char((${orders.paidAt} at time zone ${SHOP_TZ})::date, 'YYYY-MM-DD')`;
+  // Independent reads, so they go to the database together.
+  const [[p], byStatus, [rev], daily, recent, lowStock] = await Promise.all([
+    db
+      .select({
+        active: sql<number>`count(*) filter (where ${products.active})::int`,
+        hidden: sql<number>`count(*) filter (where not ${products.active})::int`,
+        outOfStock: sql<number>`count(*) filter (where ${products.active} and ${products.stock} = 0)::int`,
+        lowStock: sql<number>`count(*) filter (where ${products.active} and ${products.stock} between 1 and ${LOW_STOCK})::int`,
+        stockValue: sql<number>`coalesce(sum(${products.price} * ${products.stock}) filter (where ${products.active}), 0)::bigint`,
+      })
+      .from(products),
+    db.select({ status: orders.status, n: count() }).from(orders).groupBy(orders.status),
+    db
+      .select({
+        total: sql<number>`coalesce(${sum(orders.total)}, 0)::bigint`,
+        last30: sql<number>`coalesce(sum(${orders.total}) filter (where ${orders.paidAt} > now() - interval '30 days'), 0)::bigint`,
+        count30: sql<number>`count(*) filter (where ${orders.paidAt} > now() - interval '30 days')::int`,
+        prev30: sql<number>`coalesce(sum(${orders.total}) filter (where ${orders.paidAt} > now() - interval '60 days' and ${orders.paidAt} <= now() - interval '30 days'), 0)::bigint`,
+      })
+      .from(orders)
+      .where(inArray(orders.status, [...paidStatuses])),
+    db
+      .select({ day: dayExpr, total: sql<number>`sum(${orders.total})::bigint`, n: count() })
+      .from(orders)
+      .where(and(inArray(orders.status, [...paidStatuses]), sql`${orders.paidAt} > now() - interval '31 days'`))
+      .groupBy(dayExpr),
+    db
+      .select({ id: orders.id, reference: orders.reference, customerName: orders.customerName, total: orders.total, status: orders.status, createdAt: orders.createdAt })
+      .from(orders)
+      .orderBy(desc(orders.createdAt))
+      .limit(8),
+    db
+      .select({ id: products.id, name: products.name, stock: products.stock })
+      .from(products)
+      .where(and(eq(products.active, true), lte(products.stock, LOW_STOCK)))
+      .orderBy(asc(products.stock), asc(products.name))
+      .limit(8),
+  ]);
+  const byDay = new Map(daily.map((d) => [d.day, { total: Number(d.total), n: d.n }]));
+  const salesDays = lastDays(30).map((date) => ({ date, total: byDay.get(date)?.total ?? 0, orders: byDay.get(date)?.n ?? 0 }));
 
   return {
     products: { ...p, stockValue: Number(p.stockValue) },
     orders: Object.fromEntries(byStatus.map((r) => [r.status, r.n])) as Record<string, number>,
-    revenue: { total: Number(rev.total), last30: Number(rev.last30), count30: rev.count30 },
+    revenue: { total: Number(rev.total), last30: Number(rev.last30), count30: rev.count30, prev30: Number(rev.prev30), days: salesDays },
     recent,
     lowStock,
   };
+}
+
+/** The shop's own time zone: "today" and daily totals follow Cameroon time. */
+export const SHOP_TZ = "Africa/Douala";
+
+/** The last n calendar days in shop time, oldest first, as YYYY-MM-DD. */
+function lastDays(n: number) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: SHOP_TZ }).format(new Date());
+  const base = Date.parse(`${today}T00:00:00Z`);
+  return Array.from({ length: n }, (_, i) => new Date(base - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10));
+}
+
+/** Product names and ids for a set of shop slugs (traffic reports products by slug). */
+export async function getProductNamesBySlug(slugs: string[]) {
+  if (slugs.length === 0) return new Map<string, { id: string; name: string }>();
+  const rows = await db.select({ slug: products.slug, id: products.id, name: products.name }).from(products).where(inArray(products.slug, slugs));
+  return new Map(rows.map((r) => [r.slug, { id: r.id, name: r.name }]));
 }
 
 const productSorts = {
@@ -174,7 +201,8 @@ export async function listRegions() {
 export async function listOrders(f: { status?: string; q?: string }) {
   await connection();
   const where = [];
-  if (f.status) where.push(eq(orders.status, f.status as (typeof orders.status.enumValues)[number]));
+  if (f.status === "to_ship") where.push(inArray(orders.status, ["paid", "packed"]));
+  else if (f.status) where.push(eq(orders.status, f.status as (typeof orders.status.enumValues)[number]));
   if (f.q) {
     const like = `%${f.q}%`;
     where.push(or(ilike(orders.reference, like), ilike(orders.customerName, like), ilike(orders.phone, like)));

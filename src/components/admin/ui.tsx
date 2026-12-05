@@ -30,11 +30,11 @@ export function PageHeader({ title, description, actions }: { title: string; des
 
 export function Card({ title, actions, children, className = "" }: { title?: string; actions?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`rounded-lg border border-line bg-white ${className}`}>
+    <section className={`min-w-0 rounded-lg border border-line bg-white ${className}`}>
       {(title || actions) && (
         <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
           {title && <h2 className="text-sm font-bold">{title}</h2>}
-          {actions}
+          {actions && <div className="text-sm">{actions}</div>}
         </header>
       )}
       {children}
@@ -46,8 +46,8 @@ const tones = {
   neutral: "bg-surface text-ink-2",
   green: "bg-green-tint text-green",
   blue: "bg-blue-tint text-blue",
-  amber: "bg-[#fdf0e1] text-amber",
-  red: "bg-[#fbe9e7] text-red",
+  amber: "bg-amber-tint text-amber",
+  red: "bg-red-tint text-red",
 } as const;
 
 export function Badge({ tone = "neutral", children }: { tone?: keyof typeof tones; children: React.ReactNode }) {

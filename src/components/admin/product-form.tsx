@@ -151,7 +151,7 @@ export function ProductForm({
       <input type="hidden" name="dealEndsAt" value={v.dealEndsAt} />
 
       {errors._form && (
-        <p role="alert" className="rounded-md bg-[#fbe9e7] px-3 py-2 text-sm font-semibold text-red">
+        <p role="alert" className="rounded-md bg-red-tint px-3 py-2 text-sm font-semibold text-red">
           {errors._form}
         </p>
       )}

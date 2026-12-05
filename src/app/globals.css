@@ -18,6 +18,8 @@
   --krc-blue-tint: #e8f1fa;
   --krc-red: #c4281c; /* discounts */
   --krc-amber: #a35200; /* low stock (5.2:1 on white) */
+  --krc-amber-tint: #fdf0e1;
+  --krc-red-tint: #fbe9e7;
   --krc-star: #f2a900;
 }
 
@@ -34,6 +36,8 @@
   --color-blue-tint: var(--krc-blue-tint);
   --color-red: var(--krc-red);
   --color-amber: var(--krc-amber);
+  --color-amber-tint: var(--krc-amber-tint);
+  --color-red-tint: var(--krc-red-tint);
   --color-star: var(--krc-star);
   --font-sans: var(--font-ui);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);

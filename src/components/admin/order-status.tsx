@@ -92,7 +92,7 @@ export function OrderStatusControl({
       </ol>
 
       {stopped && (
-        <p className={`rounded-md px-3 py-2 text-sm font-semibold ${status === "refunded" ? "bg-[#fbe9e7] text-red" : "bg-surface text-ink-2"}`}>
+        <p className={`rounded-md px-3 py-2 text-sm font-semibold ${status === "refunded" ? "bg-red-tint text-red" : "bg-surface text-ink-2"}`}>
           {status === "refunded" ? "Refunded" : "Cancelled"} on {fmtDate(updatedAt)}.
         </p>
       )}

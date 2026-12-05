@@ -90,7 +90,7 @@ export function SignInForm() {
         />
       </Field>
       {error && (
-        <p role="alert" className="rounded-md bg-[#fbe9e7] px-3 py-2 text-sm text-red">
+        <p role="alert" className="rounded-md bg-red-tint px-3 py-2 text-sm text-red">
           {error}
         </p>
       )}

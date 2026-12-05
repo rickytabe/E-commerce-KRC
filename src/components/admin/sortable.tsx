@@ -20,6 +20,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
+import { useId } from "react";
 
 /**
  * Drag to reorder, by mouse, touch or keyboard (focus the handle, Space to
@@ -42,6 +43,8 @@ export function SortableList<T extends { id: string }>({
   as?: "ul" | "ol";
   label: (item: T) => string;
 }) {
+  // A stable id keeps dnd-kit's generated aria ids the same on server and browser.
+  const id = useId();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }),
@@ -61,6 +64,7 @@ export function SortableList<T extends { id: string }>({
 
   return (
     <DndContext
+      id={id}
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragEnd={onDragEnd}

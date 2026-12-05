@@ -17,7 +17,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       <ListFilters
         values={sp}
         search={{ placeholder: "Order number, name or phone", label: "Search orders" }}
-        selects={[{ name: "status", label: "Status", options: [{ value: "", label: "Any status" }, ...Object.entries(orderStatusLabel).map(([value, label]) => ({ value, label }))] }]}
+        selects={[{ name: "status", label: "Status", options: [{ value: "", label: "Any status" }, { value: "to_ship", label: "To ship (paid or packed)" }, ...Object.entries(orderStatusLabel).map(([value, label]) => ({ value, label }))] }]}
       />
       <Card>
         <div className="overflow-x-auto">

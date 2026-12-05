@@ -28,7 +28,7 @@ export type Traffic = {
   events: { name: string; count: number }[] | null; // null = needs Vercel Pro
 };
 
-export type TrafficResult = { status: "ok"; data: Traffic } | { status: "no-token" } | { status: "error"; message: string };
+export type TrafficResult = { status: "ok"; data: Traffic } | { status: "no-token" } | { status: "error"; message: string; detail?: string };
 
 class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -111,12 +111,14 @@ export async function getTraffic(): Promise<TrafficResult> {
       return { status: "error", message: "Vercel Analytics didn't answer properly. Try again in a few minutes." };
     } catch (e) {
       const status = e instanceof ApiError ? e.status : 0;
-      const message =
-        status === 401 || status === 403
-          ? "Vercel refused the access token (VERCEL_ANALYTICS_TOKEN). It has probably expired or been deleted. Create a new token in Vercel, replace the old one in the project's environment variables, then redeploy."
-          : status === 429
-            ? "Vercel Analytics is busy. Try again in a few minutes."
-            : "Couldn't reach Vercel Analytics. Try again in a few minutes.";
+      // `message` is for any staff member; `detail` is for whoever looks after the site.
+      if (status === 401 || status === 403)
+        return {
+          status: "error",
+          message: "Visitor numbers can't load right now.",
+          detail: "Vercel refused the access token (VERCEL_ANALYTICS_TOKEN). It has probably expired or been deleted. Create a new token in Vercel, replace the old one in the project's environment variables, then redeploy.",
+        };
+      const message = status === 429 ? "Vercel Analytics is busy. Try again in a few minutes." : "Couldn't reach Vercel Analytics. Try again in a few minutes.";
       return { status: "error", message };
     }
   }
