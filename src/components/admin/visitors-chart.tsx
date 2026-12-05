@@ -4,7 +4,11 @@ import { useState } from "react";
 
 type Day = { date: string; visitors: number; pageviews: number };
 
-const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const dayFmt = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
 const fmtDay = (iso: string) => dayFmt.format(new Date(iso));
 
 /** Daily visitors, one bar per day, with a hover/focus tooltip. */
@@ -16,7 +20,10 @@ export function VisitorsChart({ days }: { days: Day[] }) {
   return (
     <figure className="space-y-2">
       <div className="relative">
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2" aria-hidden>
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2"
+          aria-hidden
+        >
           <span className="tabular text-[11px] text-muted">{max}</span>
           <span className="h-px flex-1 border-t border-dashed border-line" />
         </div>
@@ -27,10 +34,18 @@ export function VisitorsChart({ days }: { days: Day[] }) {
           aria-label={`Daily visitors over the last ${days.length} days, peaking at ${max}.`}
         >
           {days.map((d, i) => (
-            <div key={d.date} className="relative flex h-full flex-1 items-end" onMouseEnter={() => setActive(i)}>
+            <div
+              key={d.date}
+              className="relative flex h-full flex-1 items-end"
+              onMouseEnter={() => setActive(i)}
+            >
               <div
                 className={`w-full rounded-t-[4px] ${d.visitors ? (active === i ? "bg-green-hover" : "bg-green") : "bg-line"}`}
-                style={{ height: d.visitors ? `${Math.max(4, (d.visitors / max) * 100)}%` : "2px" }}
+                style={{
+                  height: d.visitors
+                    ? `${Math.max(4, (d.visitors / max) * 100)}%`
+                    : "2px",
+                }}
               />
             </div>
           ))}
@@ -42,7 +57,8 @@ export function VisitorsChart({ days }: { days: Day[] }) {
           >
             <p className="font-semibold">{fmtDay(a.date)}</p>
             <p className="tabular text-ink-2">
-              {a.visitors} visitor{a.visitors === 1 ? "" : "s"} · {a.pageviews} page view{a.pageviews === 1 ? "" : "s"}
+              {a.visitors} visitor{a.visitors === 1 ? "" : "s"} · {a.pageviews}{" "}
+              page view{a.pageviews === 1 ? "" : "s"}
             </p>
           </div>
         )}
@@ -51,25 +67,28 @@ export function VisitorsChart({ days }: { days: Day[] }) {
         <span>{days[0] && fmtDay(days[0].date)}</span>
         <span>Today</span>
       </figcaption>
-      <table className="sr-only">
-        <caption>Daily visitors</caption>
-        <thead>
-          <tr>
-            <th>Day</th>
-            <th>Visitors</th>
-            <th>Page views</th>
-          </tr>
-        </thead>
-        <tbody>
-          {days.map((d) => (
-            <tr key={d.date}>
-              <td>{fmtDay(d.date)}</td>
-              <td>{d.visitors}</td>
-              <td>{d.pageviews}</td>
+      {/* Tables ignore sr-only's 1px height, so the wrapper does the hiding. */}
+      <div className="sr-only">
+        <table>
+          <caption>Daily visitors</caption>
+          <thead>
+            <tr>
+              <th>Day</th>
+              <th>Visitors</th>
+              <th>Page views</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {days.map((d) => (
+              <tr key={d.date}>
+                <td>{fmtDay(d.date)}</td>
+                <td>{d.visitors}</td>
+                <td>{d.pageviews}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }
