@@ -293,7 +293,7 @@ export function OptionsEditor({ value, onChange, known }: { value: Option[]; onC
 
   return (
     <div ref={box} className="space-y-4">
-      <p className="text-xs text-muted">For choices like storage size. Add an extra price if a choice costs more than the main price.</p>
+      <p className="text-xs text-muted">For choices like storage size. Add an extra price if a choice costs more than the selling price.</p>
       {value.map((g, gi) => {
         const presets = [...new Set([...(OPTION_TYPES[g.name] ?? []), ...(known[g.name] ?? [])])].filter((p) => !g.values.some((v) => v.label.toLowerCase() === p.toLowerCase()));
         const setValue = (vi: number, patch: Partial<Option["values"][number]>) =>
