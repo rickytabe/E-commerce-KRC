@@ -2,12 +2,16 @@ import Link from "next/link";
 import { AlertTriangle, Banknote, Package, ShoppingBag } from "lucide-react";
 import { Badge, Card, EmptyRow, fmtDate, orderStatusLabel, orderStatusTone, PageHeader, td, TextLink, th } from "@/components/admin/ui";
 import { formatXAF } from "@/lib/catalog";
+import { TrafficPanel } from "@/components/admin/traffic-panel";
 import { getOverview, LOW_STOCK } from "@/lib/server/admin-data";
+import { getCatalog } from "@/lib/server/catalog";
+import { getTraffic } from "@/lib/server/traffic";
 
 export const metadata = { title: "Overview" };
 
 export default async function OverviewPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const [o, sp] = await Promise.all([getOverview(), searchParams]);
+  const [o, sp, traffic, catalog] = await Promise.all([getOverview(), searchParams, getTraffic(), getCatalog()]);
+  const productNames = new Map(catalog.products.map((p) => [p.slug, { id: p.id, name: p.name }]));
   const toShip = (o.orders.paid ?? 0) + (o.orders.packed ?? 0);
 
   const stats = [
@@ -110,16 +114,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         </Card>
       </div>
 
-      <Card title="Traffic" className="mt-5">
-        <p className="px-4 py-4 text-sm text-ink-2">
-          Page views, top products and searches come from Vercel Web Analytics. To show them here, add a Vercel access token
-          (<code className="rounded bg-surface px-1">VERCEL_ANALYTICS_TOKEN</code>) to the project. Until then, see them in the{" "}
-          <a href="https://vercel.com/dashboard" target="_blank" rel="noreferrer" className="font-semibold text-blue hover:underline">
-            Vercel dashboard
-          </a>{" "}
-          under Analytics.
-        </p>
-      </Card>
+      <TrafficPanel result={traffic} productNames={productNames} />
     </>
   );
 }

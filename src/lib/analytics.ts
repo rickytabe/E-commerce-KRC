@@ -3,7 +3,7 @@ import { track } from "@vercel/analytics";
 /**
  * Custom events for Vercel Web Analytics. One typed list so event names and
  * properties stay stable for the dashboard. Page views are tracked
- * automatically by <Analytics /> in the root layout, grouped by route
+ * automatically by <Analytics /> in the shop frame (not on /admin), grouped by route
  * (e.g. /products/[slug]).
  *
  * Custom events show in Vercel only on Pro and above. Keep properties flat,
