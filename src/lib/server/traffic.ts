@@ -54,7 +54,10 @@ async function query(kind: "visits" | "events", by: string, opts: { since: strin
 }
 
 const ranked = (rows: Row[], dim: string): Ranked[] =>
-  rows.filter((r) => r[dim] && r[dim] !== "Others").map((r) => ({ key: String(r[dim]), visitors: r.visitors, pageviews: r.pageviews }));
+  rows
+    .filter((r) => r[dim] && r[dim] !== "Others")
+    .map((r) => ({ key: String(r[dim]), visitors: r.visitors, pageviews: r.pageviews }))
+    .sort((a, b) => b.pageviews - a.pageviews || b.visitors - a.visitors);
 
 /** Cached for 15 minutes per hour-rounded window; errors aren't cached. */
 async function load(since: string, until: string): Promise<Traffic> {
