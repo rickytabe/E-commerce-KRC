@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CreditCard, ShieldCheck, Smartphone, Truck } from "lucide-react";
 import { Logo } from "./logo";
 import { PaymentMarks } from "./payment-marks";
+import { trackEvent } from "@/lib/analytics";
 import { useStore } from "./store-context";
 
 export function SiteFooter() {
@@ -42,6 +43,7 @@ export function SiteFooter() {
             onSubmit={(e) => {
               e.preventDefault();
               setDone(true);
+              trackEvent("newsletter_signup");
             }}
           >
             <label htmlFor="newsletter" className="block text-sm font-semibold">

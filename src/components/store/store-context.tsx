@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Check, X } from "lucide-react";
 import { dict, type Dict, type Lang } from "@/lib/i18n";
 import { createPersistentStore } from "@/lib/persistent-store";
+import { trackEvent } from "@/lib/analytics";
 import { getProduct, imgUrl, unitPriceFor, type Product } from "@/lib/demo-catalog";
 
 /* ------------------------------------------------------------ types */
@@ -111,6 +112,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
       return [...prev, { key, productId: p.id, color: sel.color, options: sel.options, qty: Math.min(qty, p.stock) }];
     });
+    trackEvent("add_to_cart", { product: p.slug, category: p.category });
     // Same element updates in place on repeat adds, so it doesn't replay its entrance.
     setToast({ product: p, leaving: false });
     arm();
@@ -125,14 +127,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const remove = useCallback((key: string) => cartStore.set((prev) => prev.filter((l) => l.key !== key)), []);
 
   const toggleWish = useCallback(
-    (id: string) => wishStore.set((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id])),
+    (id: string) => {
+      const adding = !wishStore.read().includes(id);
+      wishStore.set((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+      if (adding) trackEvent("wishlist_add", { product: getProduct(id)?.slug ?? id });
+    },
     [],
   );
 
   const value = useMemo<StoreState>(
     () => ({
       lang,
-      setLang: (l) => langStore.set(l),
+      setLang: (l) => {
+        langStore.set(l);
+        trackEvent("set_language", { lang: l });
+      },
       t: dict[lang],
       region,
       setRegion: (r) => regionStore.set(r),

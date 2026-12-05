@@ -13,6 +13,7 @@ import {
   type Condition,
   type SortKey,
 } from "@/lib/demo-catalog";
+import { trackEvent } from "@/lib/analytics";
 import { ProductCard } from "./product-card";
 import { useStore } from "./store-context";
 
@@ -51,6 +52,13 @@ export function Listing() {
 
   const results = searchProducts({ q, category, brands: selBrands, condition, min, max, inStock, sort });
   const pages = Math.max(1, Math.ceil(results.length / PER_PAGE));
+
+  // One search event per distinct query; zero-result searches show what to stock.
+  const resultCount = results.length;
+  useEffect(() => {
+    const query = q.trim().toLowerCase();
+    if (query) trackEvent("search", { query: query.slice(0, 100), results: resultCount });
+  }, [q, resultCount]);
   const current = Math.min(page, pages);
   const shown = results.slice((current - 1) * PER_PAGE, current * PER_PAGE);
 
