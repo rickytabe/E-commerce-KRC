@@ -31,11 +31,11 @@ export async function getOverview() {
         hidden: sql<number>`count(*) filter (where not ${products.active})::int`,
         outOfStock: sql<number>`count(*) filter (where ${products.active} and ${products.stock} = 0)::int`,
         lowStock: sql<number>`count(*) filter (where ${products.active} and ${products.stock} between 1 and ${LOW_STOCK})::int`,
-        stockValue: sql<number>`coalesce(sum(${products.price} * ${products.stock}) filter (where ${products.active}), 0)::bigint`,
+        stockValue: sql<number>`coalesce(sum(${products.price}::bigint * ${products.stock}) filter (where ${products.active}), 0)::bigint`,
         units: sql<number>`coalesce(sum(${products.stock}) filter (where ${products.active}), 0)::int`,
         // Stock at cost, and the same stock at selling prices, for products with a cost price.
-        stockCost: sql<number>`coalesce(sum(${products.cost} * ${products.stock}) filter (where ${products.active} and ${products.cost} is not null), 0)::bigint`,
-        stockCostedValue: sql<number>`coalesce(sum(${products.price} * ${products.stock}) filter (where ${products.active} and ${products.cost} is not null), 0)::bigint`,
+        stockCost: sql<number>`coalesce(sum(${products.cost}::bigint * ${products.stock}) filter (where ${products.active} and ${products.cost} is not null), 0)::bigint`,
+        stockCostedValue: sql<number>`coalesce(sum(${products.price}::bigint * ${products.stock}) filter (where ${products.active} and ${products.cost} is not null), 0)::bigint`,
         missingCost: sql<number>`count(*) filter (where ${products.active} and ${products.cost} is null)::int`,
       })
       .from(products),
@@ -73,7 +73,7 @@ export async function getOverview() {
       .select({
         sales: sql<number>`coalesce(sum(${orderItems.lineTotal}), 0)::bigint`,
         costedSales: sql<number>`coalesce(sum(${orderItems.lineTotal}) filter (where ${lineCost} is not null), 0)::bigint`,
-        profit: sql<number>`coalesce(sum(${orderItems.lineTotal} - ${orderItems.qty} * ${lineCost}) filter (where ${lineCost} is not null), 0)::bigint`,
+        profit: sql<number>`coalesce(sum(${orderItems.lineTotal} - ${orderItems.qty}::bigint * ${lineCost}) filter (where ${lineCost} is not null), 0)::bigint`,
         units: sql<number>`coalesce(sum(${orderItems.qty}), 0)::int`,
         missing: sql<number>`count(*) filter (where ${lineCost} is null)::int`,
       })
