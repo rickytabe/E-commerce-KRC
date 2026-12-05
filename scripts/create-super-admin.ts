@@ -12,39 +12,41 @@
  * If an account with that email already exists, it's promoted instead.
  */
 import { createInterface } from "node:readline";
-import { Writable } from "node:stream";
 import pg from "pg";
 
 const base = process.env.NEON_AUTH_BASE_URL ?? "";
 const dbUrl = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
 if (!base || !dbUrl) throw new Error("NEON_AUTH_BASE_URL and DATABASE_URL must be set (.env.local).");
 
+// Prompts stay visible; while `muted`, typed characters aren't echoed.
 let muted = false;
-const out = new Writable({ write: (chunk, _enc, cb) => (muted ? cb() : process.stdout.write(chunk, cb)) });
-const rl = createInterface({ input: process.stdin, output: out, terminal: true });
+const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: Boolean(process.stdin.isTTY) });
+(rl as unknown as { _writeToOutput: (s: string) => void })._writeToOutput = (s) => {
+  if (!muted) process.stdout.write(s);
+};
 const ask = (q: string, hidden = false) =>
   new Promise<string>((resolve) => {
-    process.stdout.write(q);
-    muted = hidden;
-    rl.question("", (a) => {
+    rl.question(q, (a) => {
       muted = false;
       if (hidden) process.stdout.write("\n");
       resolve(a.trim());
     });
+    muted = hidden; // set after the prompt is printed
   });
 
-const client = new pg.Client({ connectionString: dbUrl });
+// sslmode=require is already treated as verify-full by pg; say so explicitly to skip its warning.
+const client = new pg.Client({ connectionString: dbUrl.replace(/sslmode=(require|prefer|verify-ca)/, "sslmode=verify-full") });
 
 async function main() {
-  await client.connect();
-  const email = (await ask("Email: ")).toLowerCase();
+  const email = (await ask("Your email address: ")).toLowerCase();
   if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("That doesn't look like an email address.");
+  await client.connect();
 
   let { rows } = await client.query<{ id: string }>(`select id::text from neon_auth."user" where lower(email) = $1`, [email]);
   if (rows.length) {
     console.log("An account with this email exists; promoting it to super admin.");
   } else {
-    const name = await ask("Name: ");
+    const name = await ask("Your name: ");
     const password = await ask("Password (min 8 characters, hidden): ", true);
     if (password.length < 8) throw new Error("The password needs at least 8 characters.");
     if (password !== (await ask("Repeat password: ", true))) throw new Error("The passwords don't match.");
