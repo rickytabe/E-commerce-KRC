@@ -19,7 +19,7 @@ export function ProductCard({ product: p, priority = false }: { product: Product
   const tier = p.wholesale?.[0];
 
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-lg border border-line bg-white transition-shadow hover:shadow-[0_6px_20px_-6px_rgb(17_19_24/0.18)]">
+    <article className="group relative flex flex-col overflow-hidden rounded-lg border border-line bg-white transition-shadow duration-200 hover:shadow-[0_6px_20px_-6px_rgb(17_19_24/0.18)]">
       <Link href={href} className="relative block aspect-square overflow-hidden bg-white" tabIndex={-1} aria-hidden>
         <Image
           src={imgUrl(p.images[0].src, 480)}
@@ -55,7 +55,7 @@ export function ProductCard({ product: p, priority = false }: { product: Product
         onClick={() => toggleWish(p.id)}
         aria-pressed={saved}
         aria-label={saved ? t.removeWish : t.saveWish}
-        className="absolute right-2 top-2 grid size-9 place-items-center rounded-full bg-white/90 text-ink-2 shadow-sm transition-colors hover:text-red"
+        className="absolute right-2 top-2 grid size-9 place-items-center rounded-full bg-white/90 text-ink-2 shadow-sm press hover:text-red"
       >
         <Heart className={`size-[18px] ${saved ? "fill-red text-red" : ""}`} aria-hidden />
       </button>
@@ -89,7 +89,7 @@ export function ProductCard({ product: p, priority = false }: { product: Product
               type="button"
               disabled={p.stock === 0}
               onClick={() => add(p, sel)}
-              className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-green text-sm font-semibold text-white transition-colors hover:bg-green-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
+              className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-green text-sm font-semibold text-white press hover:bg-green-hover disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
             >
               <ShoppingCart className="size-4" aria-hidden />
               {p.stock === 0 ? t.soldOut : t.add}

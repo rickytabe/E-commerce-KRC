@@ -76,8 +76,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const region = regionStore.useValue();
   const cart = cartStore.useValue();
   const wishlist = wishStore.useValue();
-  const [toast, setToast] = useState<{ id: number; product: Product } | null>(null);
+  const [toast, setToast] = useState<{ product: Product; leaving: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hovering = useRef(false);
+
+  /* Toast lifecycle: 3.5s visible, paused while hovered or the tab is hidden, 160ms exit. */
+  const dismiss = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    setToast((tt) => (tt ? { ...tt, leaving: true } : tt));
+    timer.current = setTimeout(() => setToast(null), 160);
+  }, []);
+  const arm = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    if (hovering.current || document.hidden) return;
+    timer.current = setTimeout(dismiss, 3500);
+  }, [dismiss]);
+
+  useEffect(() => {
+    const onVis = () => (document.hidden ? timer.current && clearTimeout(timer.current) : arm());
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [arm]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -92,10 +111,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
       return [...prev, { key, productId: p.id, color: sel.color, options: sel.options, qty: Math.min(qty, p.stock) }];
     });
-    setToast({ id: Date.now(), product: p });
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setToast(null), 3500);
-  }, []);
+    // Same element updates in place on repeat adds, so it doesn't replay its entrance.
+    setToast({ product: p, leaving: false });
+    arm();
+  }, [arm]);
 
   const setQty = useCallback((key: string, qty: number) => {
     cartStore.set((prev) =>
@@ -137,8 +156,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex justify-center px-4 sm:justify-end sm:pr-6">
         {toast && (
           <div
-            key={toast.id}
-            className="toast-in pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xl border border-line bg-white p-3 shadow-[0_12px_32px_-8px_rgb(17_19_24/0.28)]"
+            onMouseEnter={() => {
+              hovering.current = true;
+              if (timer.current) clearTimeout(timer.current);
+            }}
+            onMouseLeave={() => {
+              hovering.current = false;
+              arm();
+            }}
+            className={`${toast.leaving ? "toast-out" : "toast-in"} pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xl border border-line bg-white p-3 shadow-[0_12px_32px_-8px_rgb(17_19_24/0.28)]`}
           >
             <span className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-surface">
               <Image src={imgUrl(toast.product.images[0].src, 120)} alt="" fill sizes="56px" className="object-cover" />
@@ -155,7 +181,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             </div>
             <button
               type="button"
-              onClick={() => setToast(null)}
+              onClick={dismiss}
               aria-label={t.close}
               className="grid size-8 place-items-center rounded-full text-muted hover:bg-surface hover:text-ink"
             >

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
 import {
   brands,
@@ -25,6 +25,19 @@ export function Listing() {
   const router = useRouter();
   const pathname = usePathname();
   const [drawer, setDrawer] = useState(false);
+
+  // Drawer open: lock page scroll, close on Escape.
+  useEffect(() => {
+    if (!drawer) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [drawer]);
 
   const q = sp.get("q") ?? "";
   const category = (sp.get("category") || undefined) as CategoryId | undefined;
@@ -212,22 +225,23 @@ export function Listing() {
           <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-line bg-white px-4 py-3">
             <h1 className="text-lg font-bold">{heading}</h1>
             {!q && <span className="text-sm text-muted">{t.results(results.length)}</span>}
-            <div className="ml-auto flex items-center gap-2">
+            <div className="grid w-full grid-cols-2 gap-2 sm:ml-auto sm:flex sm:w-auto sm:items-center">
               <button
                 type="button"
                 onClick={() => setDrawer(true)}
-                className="flex h-9 items-center gap-2 rounded-md border border-line px-3 text-sm font-semibold lg:hidden"
+                className="press flex h-10 items-center justify-center gap-2 rounded-md border border-line px-3 text-sm font-semibold lg:hidden"
               >
                 <SlidersHorizontal className="size-4" aria-hidden />
                 {t.filters}
                 {chips.length > 0 && <span className="tabular rounded-full bg-green px-1.5 text-xs text-white">{chips.length}</span>}
               </button>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex min-w-0 items-center gap-2 text-sm">
                 <span className="hidden text-muted sm:inline">{t.sortBy}</span>
                 <select
                   value={sort}
                   onChange={(e) => setParam("sort", e.target.value === "relevance" ? undefined : e.target.value)}
-                  className="h-9 cursor-pointer rounded-md border border-line bg-white px-2 text-sm font-semibold focus:border-green focus:outline-none"
+                  aria-label={t.sortBy}
+                  className="h-10 w-full min-w-0 cursor-pointer rounded-md border border-line bg-white px-2 text-sm font-semibold sm:h-9 sm:w-auto"
                 >
                   {SORTS.map((s) => (
                     <option key={s} value={s}>
@@ -275,7 +289,7 @@ export function Listing() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {shown.map((p, k) => (
                 <ProductCard key={p.id} product={p} priority={k < 4} />
               ))}
@@ -309,8 +323,8 @@ export function Listing() {
       {/* mobile filter drawer */}
       {drawer && (
         <div className="fixed inset-0 z-[70] lg:hidden" role="dialog" aria-modal="true" aria-label={t.filters}>
-          <button type="button" className="fade-in absolute inset-0 bg-ink/50" onClick={() => setDrawer(false)} aria-label={t.close} />
-          <div className="toast-in absolute inset-y-0 left-0 flex w-[min(340px,88vw)] flex-col bg-white">
+          <button type="button" className="scrim-in absolute inset-0 bg-ink/50" onClick={() => setDrawer(false)} aria-label={t.close} />
+          <div className="drawer-in absolute inset-y-0 left-0 flex w-[min(340px,88vw)] flex-col bg-white">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <p className="font-bold">{t.filters}</p>
               <button type="button" onClick={() => setDrawer(false)} aria-label={t.close} className="grid size-9 place-items-center rounded-full hover:bg-surface">
@@ -319,7 +333,7 @@ export function Listing() {
             </div>
             <div className="flex-1 overflow-y-auto p-4">{filters}</div>
             <div className="border-t border-line p-4">
-              <button type="button" onClick={() => setDrawer(false)} className="h-11 w-full rounded-lg bg-green font-semibold text-white">
+              <button type="button" onClick={() => setDrawer(false)} className="press h-11 w-full rounded-lg bg-green font-semibold text-white hover:bg-green-hover">
                 {t.results(results.length)}
               </button>
             </div>

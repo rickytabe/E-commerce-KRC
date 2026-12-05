@@ -15,7 +15,8 @@ export function SiteHeader() {
     { href: "/products?sort=discount", label: t.deals },
     { href: "/products?sort=newest", label: t.newArrivals },
     { href: "/products?condition=refurbished", label: t.refurbished },
-    ...categories.filter((c) => c.id !== "networking").map((c) => ({ href: `/products?category=${c.id}`, label: c.name })),
+    ...categories.slice(0, 6).map((c) => ({ href: `/products?category=${c.id}`, label: c.name })),
+    { href: "/products", label: `${t.moreCategories} ›` },
   ];
 
   return (
@@ -25,7 +26,7 @@ export function SiteHeader() {
         <div className="mx-auto flex h-8 max-w-[1440px] items-center justify-between gap-4 px-4 lg:px-6">
           <p className="truncate">{t.topbar}</p>
           <div className="flex shrink-0 items-center gap-4">
-            <Link href="/products" className="hidden hover:text-white sm:inline">
+            <Link href="/account" className="hidden hover:text-white sm:inline">
               {t.track}
             </Link>
             <Link href="/products" className="hidden hover:text-white sm:inline">
@@ -104,7 +105,7 @@ export function SiteHeader() {
           />
           <button
             type="submit"
-            className="flex items-center gap-2 bg-green px-4 font-semibold text-white transition-colors hover:bg-green-hover sm:px-6"
+            className="flex items-center gap-2 bg-green px-4 font-semibold text-white press hover:bg-green-hover sm:px-6"
           >
             <Search className="size-5" aria-hidden />
             <span className="hidden sm:inline">{t.search}</span>
@@ -112,7 +113,7 @@ export function SiteHeader() {
         </Form>
 
         <nav className="ml-auto flex items-center gap-1 lg:ml-0" aria-label={t.account}>
-          <Link href="/products" className="hidden items-center gap-2 rounded-md px-2 py-1 hover:bg-surface md:flex">
+          <Link href="/account" className="hidden items-center gap-2 rounded-md px-2 py-1 hover:bg-surface md:flex">
             <User className="size-6" aria-hidden />
             <span className="flex flex-col leading-tight">
               <span className="text-xs text-muted">{t.hello}</span>
@@ -120,7 +121,7 @@ export function SiteHeader() {
             </span>
           </Link>
           <Link
-            href="/products"
+            href="/wishlist"
             className="relative grid size-11 place-items-center rounded-md hover:bg-surface"
             aria-label={`${t.wishlist} (${wishlist.length})`}
           >

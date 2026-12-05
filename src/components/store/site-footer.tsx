@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { CreditCard, ShieldCheck, Smartphone, Truck } from "lucide-react";
 import { Logo } from "./logo";
+import { PaymentMarks } from "./payment-marks";
 import { useStore } from "./store-context";
 
 export function SiteFooter() {
@@ -99,6 +100,11 @@ export function SiteFooter() {
             </ul>
           </div>
         ))}
+      </div>
+
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-3 border-t border-line px-4 py-4 lg:px-6">
+        <span className="text-sm font-semibold">{t.securePay}</span>
+        <PaymentMarks size="sm" />
       </div>
 
       <div className="bg-ink text-white/70">

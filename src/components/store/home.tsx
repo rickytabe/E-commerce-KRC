@@ -26,8 +26,6 @@ export function HeroRow() {
     return () => clearInterval(id);
   }, [paused, n]);
 
-  const s = t.heroSlides[i];
-
   return (
     <section className="mx-auto grid max-w-[1440px] gap-4 px-4 pt-4 lg:grid-cols-[220px_1fr] lg:px-6 xl:grid-cols-[220px_1fr_260px]">
       {/* category sidebar */}
@@ -48,43 +46,57 @@ export function HeroRow() {
         </ul>
       </nav>
 
-      {/* carousel */}
+      {/* carousel: every slide stays mounted, so images preload and slides crossfade (interruptible) */}
       <div
-        className={`relative min-h-[260px] overflow-hidden rounded-lg sm:min-h-[340px] ${slideBg[i]} transition-colors duration-500`}
+        className={`relative min-h-[200px] overflow-hidden rounded-lg sm:min-h-[340px] ${slideBg[i]} transition-colors duration-500`}
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
+        onFocus={() => setPaused(true)}
+        onBlur={() => setPaused(false)}
         aria-roledescription="carousel"
       >
-        <div key={i} className="fade-in grid h-full items-center sm:grid-cols-[1.1fr_1fr]">
-          <div className="z-10 space-y-3 p-5 pb-10 sm:p-10">
-            <h1 id="hero-title" className="text-balance text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">
-              {s.title}
-            </h1>
-            <p className="max-w-sm text-sm text-ink-2 sm:text-base">{s.body}</p>
-            <Link
-              id="hero-cta"
-              href={slideLinks[i]}
-              className="inline-flex h-11 items-center whitespace-nowrap rounded-lg bg-green px-5 font-semibold text-white transition-colors hover:bg-green-hover"
+        <h1 className="sr-only">Kerosene Republic: electronics direct from China, delivered across Cameroon</h1>
+        {t.heroSlides.map((slide, k) => {
+          const on = k === i;
+          return (
+            <div
+              key={slide.title}
+              aria-hidden={!on}
+              inert={!on}
+              className={`absolute inset-0 grid grid-cols-[1.25fr_1fr] items-center transition-opacity duration-500 ease-out sm:grid-cols-[1.1fr_1fr] ${on ? "opacity-100" : "pointer-events-none opacity-0"}`}
             >
-              {s.cta}
-            </Link>
-          </div>
-          <div className="relative order-first h-44 sm:order-none sm:h-full sm:min-h-[340px]">
-            <Image
-              src={imgUrl(slideImages[i], 720, 640, 75)}
-              alt=""
-              fill
-              priority={i === 0}
-              sizes="(min-width: 1024px) 420px, 50vw"
-              className="object-cover"
-            />
-          </div>
-        </div>
+              <div className="z-10 space-y-2 p-4 pb-9 sm:space-y-3 sm:py-10 sm:pl-16 sm:pr-8">
+                <h2 id={on ? "hero-title" : undefined} className="text-balance text-lg font-extrabold leading-tight tracking-tight sm:text-4xl">
+                  {slide.title}
+                </h2>
+                <p className="hidden max-w-sm text-ink-2 sm:block sm:text-base">{slide.body}</p>
+                <Link
+                  id={on ? "hero-cta" : undefined}
+                  href={slideLinks[k]}
+                  className="inline-flex h-9 items-center whitespace-nowrap rounded-lg bg-green px-3.5 text-sm font-semibold text-white press hover:bg-green-hover sm:h-11 sm:px-5 sm:text-base"
+                >
+                  {slide.cta}
+                </Link>
+              </div>
+              <div className="relative h-full min-h-[200px] sm:min-h-[340px]">
+                <Image
+                  src={imgUrl(slideImages[k], 720, 640, 75)}
+                  alt=""
+                  fill
+                  priority={k === 0}
+                  loading={k === 0 ? undefined : "eager"}
+                  sizes="(min-width: 1024px) 420px, (min-width: 640px) 50vw, 100vw"
+                  className="object-cover"
+                />
+              </div>
+            </div>
+          );
+        })}
         <button
           type="button"
           onClick={() => setI((i - 1 + n) % n)}
           aria-label={t.prev}
-          className="absolute left-2 top-1/2 hidden size-9 -translate-y-1/2 sm:grid place-items-center rounded-full bg-white/90 shadow hover:bg-white"
+          className="press absolute left-3 top-1/2 hidden size-9 -translate-y-1/2 place-items-center rounded-full bg-white/90 shadow hover:bg-white sm:grid"
         >
           <ChevronLeft className="size-5" aria-hidden />
         </button>
@@ -92,11 +104,11 @@ export function HeroRow() {
           type="button"
           onClick={() => setI((i + 1) % n)}
           aria-label={t.next}
-          className="absolute right-2 top-1/2 hidden size-9 -translate-y-1/2 sm:grid place-items-center rounded-full bg-white/90 shadow hover:bg-white"
+          className="press absolute right-3 top-1/2 hidden size-9 -translate-y-1/2 place-items-center rounded-full bg-white/90 shadow hover:bg-white sm:grid"
         >
           <ChevronRight className="size-5" aria-hidden />
         </button>
-        <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
+        <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5 rounded-full bg-white/85 px-2 py-1.5 shadow-sm">
           {t.heroSlides.map((x, k) => (
             <button
               key={x.title}
@@ -104,7 +116,7 @@ export function HeroRow() {
               onClick={() => setI(k)}
               aria-label={`${k + 1} / ${n}`}
               aria-current={k === i}
-              className={`h-2 rounded-full transition-all ${k === i ? "w-6 bg-ink" : "w-2 bg-ink/30 hover:bg-ink/50"}`}
+              className={`h-2 rounded-full transition-[width,background-color] duration-300 ease-[var(--ease-out)] ${k === i ? "w-6 bg-ink" : "w-2 bg-ink/30 hover:bg-ink/50"}`}
             />
           ))}
         </div>
@@ -115,10 +127,10 @@ export function HeroRow() {
         <div className="rounded-lg border border-line bg-white p-4">
           <p className="text-sm text-ink-2">{t.signInBox}</p>
           <div className="mt-3 grid gap-2">
-            <Link href="/products" className="grid h-10 place-items-center rounded-lg bg-ink text-sm font-semibold text-white hover:bg-ink-2">
+            <Link href="/account" className="press grid h-10 place-items-center rounded-lg bg-ink text-sm font-semibold text-white hover:bg-ink-2">
               {t.signIn}
             </Link>
-            <Link href="/products" className="grid h-10 place-items-center rounded-lg border border-line text-sm font-semibold hover:bg-surface">
+            <Link href="/account" className="press grid h-10 place-items-center rounded-lg border border-line text-sm font-semibold hover:bg-surface">
               {t.register}
             </Link>
           </div>
@@ -176,11 +188,13 @@ function Section({
   return (
     <section className="mx-auto mt-6 max-w-[1440px] px-4 lg:px-6">
       <div className="rounded-lg border border-line bg-white p-4 sm:p-5">
-        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h2 className="text-xl font-extrabold tracking-tight">{title}</h2>
-          {extra}
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h2 className="text-xl font-extrabold tracking-tight">{title}</h2>
+            {extra}
+          </div>
           {href && (
-            <Link href={href} className="ml-auto text-sm font-semibold text-blue hover:underline">
+            <Link href={href} className="shrink-0 pt-1 text-sm font-semibold text-blue hover:underline">
               {t.seeAll}
             </Link>
           )}
@@ -195,10 +209,25 @@ function Section({
 function Rail({ items }: { items: Product[] }) {
   const { t } = useStore();
   const ref = useRef<HTMLDivElement>(null);
+  const [ends, setEnds] = useState({ start: true, end: false });
+  const measure = () => {
+    const el = ref.current;
+    if (!el) return;
+    setEnds({ start: el.scrollLeft < 8, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 8 });
+  };
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const scroll = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.9, behavior: "smooth" });
+  const arrow =
+    "press absolute top-[30%] hidden size-10 place-items-center rounded-full border border-line bg-white shadow-md transition-opacity duration-200 hover:bg-surface md:grid";
   return (
     <div className="relative">
-      <div ref={ref} className="no-scrollbar -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1">
+      <div ref={ref} onScroll={measure} className="no-scrollbar -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1">
         {items.map((p) => (
           <div key={p.id} className="w-[46%] shrink-0 snap-start sm:w-[30%] md:w-[23%] lg:w-[18.5%] xl:w-[15.6%]">
             <ProductCard product={p} />
@@ -209,7 +238,8 @@ function Rail({ items }: { items: Product[] }) {
         type="button"
         onClick={() => scroll(-1)}
         aria-label={t.prev}
-        className="absolute -left-3 top-[30%] hidden size-10 place-items-center rounded-full border border-line bg-white shadow-md hover:bg-surface md:grid"
+        tabIndex={ends.start ? -1 : 0}
+        className={`${arrow} -left-3 ${ends.start ? "pointer-events-none opacity-0" : "opacity-100"}`}
       >
         <ChevronLeft className="size-5" aria-hidden />
       </button>
@@ -217,7 +247,8 @@ function Rail({ items }: { items: Product[] }) {
         type="button"
         onClick={() => scroll(1)}
         aria-label={t.next}
-        className="absolute -right-3 top-[30%] hidden size-10 place-items-center rounded-full border border-line bg-white shadow-md hover:bg-surface md:grid"
+        tabIndex={ends.end ? -1 : 0}
+        className={`${arrow} -right-3 ${ends.end ? "pointer-events-none opacity-0" : "opacity-100"}`}
       >
         <ChevronRight className="size-5" aria-hidden />
       </button>
@@ -365,7 +396,7 @@ export function ExploreAll() {
           <button
             type="button"
             onClick={() => setShown((s) => s + PAGE)}
-            className="h-11 rounded-lg border border-ink bg-white px-8 text-sm font-semibold hover:bg-ink hover:text-white"
+            className="press h-11 rounded-lg border border-ink bg-white px-8 text-sm font-semibold hover:bg-ink hover:text-white"
           >
             {t.loadMore}
           </button>

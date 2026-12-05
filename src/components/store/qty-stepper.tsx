@@ -17,7 +17,7 @@ type Props = {
 export function QtyStepper({ value, onChange, max, min = 1, size = "md", label }: Props) {
   const { t } = useStore();
   const h = size === "sm" ? "h-9" : "h-11";
-  const btn = `grid ${size === "sm" ? "w-9" : "w-11"} place-items-center text-ink transition-colors hover:bg-surface active:bg-line disabled:cursor-not-allowed disabled:text-muted/50 disabled:hover:bg-transparent`;
+  const btn = `grid ${size === "sm" ? "w-9" : "w-11"} place-items-center text-ink transition-colors duration-150 hover:bg-surface active:bg-line disabled:cursor-not-allowed disabled:text-muted/50 disabled:hover:bg-transparent`;
   const removes = min === 0 && value <= 1;
 
   return (
@@ -42,7 +42,7 @@ export function QtyStepper({ value, onChange, max, min = 1, size = "md", label }
           const n = Math.floor(Number(e.target.value));
           if (Number.isFinite(n)) onChange(Math.min(Math.max(n, Math.max(min, 1)), max));
         }}
-        className="tabular w-11 border-x border-line text-center text-sm font-semibold [appearance:textfield] focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="tabular w-11 border-x border-line text-center text-sm font-semibold [appearance:textfield] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
       <button
         type="button"

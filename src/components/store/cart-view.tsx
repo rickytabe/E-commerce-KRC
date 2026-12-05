@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ShoppingCart } from "lucide-react";
 import { formatXAF, imgUrl, products, regions } from "@/lib/demo-catalog";
+import { PaymentMarks } from "./payment-marks";
 import { ProductCard } from "./product-card";
 import { QtyStepper } from "./qty-stepper";
 import { useCartItems, useStore } from "./store-context";
@@ -124,7 +125,7 @@ export function CartView() {
         <p id="checkout-note" className="text-xs text-ink-2">
           {t.checkoutSoon}
         </p>
-        <p className="text-xs text-muted">{t.payMethods}</p>
+        <PaymentMarks size="sm" />
         <Link href="/products" className="block text-center text-sm font-semibold text-blue hover:underline">
           {t.continueShopping}
         </Link>

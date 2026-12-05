@@ -39,6 +39,11 @@
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 html {
   scrollbar-color: #b9bec6 var(--krc-surface);
 }
@@ -98,10 +103,55 @@ a {
   animation: krc-fade 400ms ease-out both;
 }
 
+/* Press feedback for every pressable control: the UI confirms it heard the tap. */
+.press {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease;
+}
+.press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@keyframes krc-toast-out {
+  to {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+.toast-out {
+  animation: krc-toast-out 160ms var(--ease-out) both;
+}
+
+/* Filter drawer: enters from the edge it lives on. */
+@keyframes krc-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+.drawer-in {
+  animation: krc-drawer-in 320ms var(--ease-drawer) both;
+}
+@keyframes krc-scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+.scrim-in {
+  animation: krc-scrim-in 240ms ease both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .toast-in,
-  .fade-in {
+  .toast-out,
+  .fade-in,
+  .drawer-in {
     animation: none;
+  }
+  .press:active:not(:disabled) {
+    transform: none;
   }
 }
 

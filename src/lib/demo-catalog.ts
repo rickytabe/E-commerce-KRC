@@ -1117,7 +1117,7 @@ export function unitPriceFor(base: number, qty: number, tiers?: { minQty: number
 }
 
 /** Image URL helper: appends sizing to an Unsplash URL that may already carry params. */
-export function imgUrl(src: string, w: number, h = w, q = 70) {
+export function imgUrl(src: string, w: number, h = w, q = 70, fit: "crop" | "max" = "crop") {
   const sep = src.includes("?") ? "&" : "?";
-  return `${src}${sep}w=${w}&h=${h}&fit=crop&q=${q}&fm=webp`;
+  return `${src}${sep}w=${w}&h=${h}&fit=${fit}&q=${q}&fm=webp`;
 }

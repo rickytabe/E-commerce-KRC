@@ -15,6 +15,7 @@ import {
   unitPriceFor,
   type Product,
 } from "@/lib/demo-catalog";
+import { PaymentMarks } from "./payment-marks";
 import { ProductCard } from "./product-card";
 import { QtyStepper } from "./qty-stepper";
 import { defaultSelection, optionDelta, useStore, type Selection } from "./store-context";
@@ -94,7 +95,7 @@ export function ProductDetail({ product: p }: { product: Product }) {
                           type="button"
                           onClick={() => setQty(Math.min(tier.minQty, Math.max(p.stock, 1)))}
                           aria-pressed={active}
-                          className={`w-full rounded-lg border p-2 text-left transition-colors ${active ? "border-green bg-green-tint" : "border-line hover:border-ink-2"}`}
+                          className={`w-full rounded-lg border p-2 text-left press ${active ? "border-green bg-green-tint" : "border-line hover:border-ink-2"}`}
                         >
                           <span className="tabular block text-sm font-bold">{formatXAF(tier.price + delta)}</span>
                           <span className="block text-xs text-ink-2">{next ? t.tierRange(tier.minQty, next.minQty - 1) : t.tierQty(tier.minQty)}</span>
@@ -223,7 +224,7 @@ export function ProductDetail({ product: p }: { product: Product }) {
               type="button"
               disabled={soldOut}
               onClick={() => add(p, sel, qty)}
-              className="flex h-12 items-center justify-center gap-2 rounded-lg bg-green font-semibold text-white transition-colors hover:bg-green-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
+              className="flex h-12 items-center justify-center gap-2 rounded-lg bg-green font-semibold text-white press hover:bg-green-hover disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
             >
               <ShoppingCart className="size-5" aria-hidden />
               {t.add}
@@ -235,7 +236,7 @@ export function ProductDetail({ product: p }: { product: Product }) {
                 add(p, sel, qty);
                 router.push("/cart");
               }}
-              className="h-12 rounded-lg bg-ink font-semibold text-white transition-colors hover:bg-ink-2 disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
+              className="h-12 rounded-lg bg-ink font-semibold text-white press hover:bg-ink-2 disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
             >
               {t.buyNow}
             </button>
@@ -263,19 +264,15 @@ export function ProductDetail({ product: p }: { product: Product }) {
               <Store className="size-4 shrink-0 text-ink" aria-hidden />
               {t.soldBy}
             </li>
-            <li className="flex gap-2">
-              <CreditCard className="size-4 shrink-0 text-ink" aria-hidden />
-              <span>
-                <span className="font-semibold text-ink">{t.securePay}: </span>
-                {t.payMethods}
+            <li className="space-y-2">
+              <span className="flex gap-2 font-semibold text-ink">
+                <CreditCard className="size-4 shrink-0" aria-hidden />
+                {t.securePay}
               </span>
+              <PaymentMarks size="sm" />
             </li>
           </ul>
-          {tiers.length > 0 && (
-            <Link href="/products" className="block text-sm font-semibold text-blue hover:underline">
-              {t.quoteCta}
-            </Link>
-          )}
+          {tiers.length > 0 && <p className="text-sm text-muted">{t.quoteCta}</p>}
         </aside>
       </div>
 
@@ -333,7 +330,7 @@ export function ProductDetail({ product: p }: { product: Product }) {
           <button
             type="button"
             onClick={() => add(p, sel, qty)}
-            className="flex h-11 items-center gap-2 rounded-lg bg-green px-5 font-semibold text-white active:scale-[0.98]"
+            className="flex h-11 items-center gap-2 rounded-lg bg-green px-5 font-semibold text-white press"
           >
             <ShoppingCart className="size-5" aria-hidden />
             {t.add}
@@ -354,7 +351,7 @@ function Gallery({ product: p }: { product: Product }) {
   const img = p.images[i];
 
   return (
-    <div className="flex min-w-0 flex-col-reverse gap-3 sm:flex-row">
+    <div className="flex min-w-0 flex-col-reverse gap-3 self-start sm:flex-row sm:items-start">
       {n > 1 && (
         <ul className="no-scrollbar flex gap-2 overflow-x-auto sm:max-h-[520px] sm:flex-col sm:overflow-y-auto">
           {p.images.map((im, k) => (
@@ -374,20 +371,21 @@ function Gallery({ product: p }: { product: Product }) {
         </ul>
       )}
       <div
-        className="relative aspect-square w-full cursor-zoom-in overflow-hidden rounded-lg bg-white"
+        className="relative aspect-square w-full overflow-hidden [@media(pointer:fine)]:cursor-zoom-in rounded-lg bg-white"
         onMouseMove={(e) => {
+          if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
           const r = e.currentTarget.getBoundingClientRect();
           setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
         }}
         onMouseLeave={() => setZoom(null)}
       >
         <Image
-          src={imgUrl(img.src, 1000, 1000, 80)}
+          src={imgUrl(img.src, 1000, 1000, 80, "max")}
           alt={img.alt}
           fill
           priority
           sizes="(min-width: 1280px) 520px, (min-width: 1024px) 50vw, 100vw"
-          className="object-cover transition-transform duration-150 ease-out"
+          className="object-contain p-2 transition-transform duration-150 ease-out sm:p-4"
           style={zoom ? { transform: "scale(2)", transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
         />
         {n > 1 && (
