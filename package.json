@@ -10,6 +10,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx --env-file=.env.local scripts/seed.ts",
+    "db:seed-costs": "tsx --env-file=.env.local scripts/seed-costs.ts",
     "db:studio": "drizzle-kit studio",
     "admin:create-super": "tsx --env-file=.env.local scripts/create-super-admin.ts"
   },
