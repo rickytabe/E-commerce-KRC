@@ -20,7 +20,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
         <span className={`font-extrabold tracking-tight text-ink ${compact ? "text-[15px]" : "text-[17px]"}`}>
           REPUBLIC
         </span>
-        <span className="mt-0.5 text-[9px] font-semibold tracking-[0.22em] text-muted">CO-LIMITED</span>
+        <span className="mt-1 text-[11px] font-semibold tracking-[0.12em] text-muted">CO-LIMITED</span>
       </span>
     </Link>
   );

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink, KeyRound, LayoutDashboard, LogOut, Menu, Package, ShoppingBag, Tags, Truck, Users, X } from "lucide-react";
 import { authClient } from "@/lib/auth/client";
 
@@ -26,6 +26,48 @@ export function AdminNav({ admin }: { admin: { name: string; email: string; leve
     setLastPath(path);
     setOpen(false);
   }
+
+  // The drawer behaves like a dialog: focus moves in, Tab stays inside,
+  // Escape closes it, and focus goes back to the menu button afterwards.
+  const trigger = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const panel = drawer.current;
+    const opener = trigger.current;
+    panel?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setOpen(false);
+        return;
+      }
+      if (e.key !== "Tab" || !panel) return;
+      const els = [...panel.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")].filter((el) => el.offsetParent !== null);
+      if (els.length === 0) return;
+      const first = els[0];
+      const last = els[els.length - 1];
+      if (!panel.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+      // After a page change the menu button is still there; return focus to it.
+      opener?.focus({ preventScroll: true });
+    };
+  }, [open]);
 
   const nav = (
     <nav aria-label="Admin" className="flex flex-col gap-0.5 p-3">
@@ -100,17 +142,17 @@ export function AdminNav({ admin }: { admin: { name: string; email: string; leve
       {/* Mobile top bar + drawer */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-white px-4 py-2.5 lg:hidden">
         {brand}
-        <button type="button" onClick={() => setOpen(true)} className="grid size-10 place-items-center rounded-md hover:bg-surface" aria-label="Open menu">
+        <button ref={trigger} type="button" onClick={() => setOpen(true)} aria-expanded={open} className="grid size-10 place-items-center rounded-md hover:bg-surface" aria-label="Open menu">
           <Menu className="size-5" aria-hidden />
         </button>
       </div>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Admin menu">
-          <button type="button" className="scrim-in absolute inset-0 bg-ink/40" aria-label="Close menu" onClick={() => setOpen(false)} />
-          <div className="drawer-in absolute inset-y-0 left-0 flex w-72 flex-col bg-white">
+          <div className="scrim-in absolute inset-0 bg-ink/40" aria-hidden onClick={() => setOpen(false)} />
+          <div ref={drawer} className="drawer-in absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
               {brand}
-              <button type="button" onClick={() => setOpen(false)} className="grid size-10 place-items-center rounded-md hover:bg-surface" aria-label="Close menu">
+              <button type="button" data-autofocus onClick={() => setOpen(false)} className="grid size-10 place-items-center rounded-md hover:bg-surface" aria-label="Close menu">
                 <X className="size-5" aria-hidden />
               </button>
             </div>
