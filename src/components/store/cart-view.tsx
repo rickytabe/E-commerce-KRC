@@ -116,14 +116,13 @@ export function CartView() {
           <span className="font-bold">{t.total}</span>
           <span className="tabular text-xl font-bold">{formatXAF(subtotal + r.fee)}</span>
         </div>
-        <button
-          type="button"
-          disabled
+        <Link
+          href="/checkout"
           aria-describedby="checkout-note"
-          className="h-12 w-full cursor-not-allowed rounded-lg bg-green font-semibold text-white opacity-60"
+          className="grid h-12 w-full place-items-center rounded-lg bg-green font-semibold text-white transition-transform hover:bg-green-hover active:scale-[0.98]"
         >
           {t.checkout}
-        </button>
+        </Link>
         <p id="checkout-note" className="text-xs text-ink-2">
           {t.checkoutSoon}
         </p>

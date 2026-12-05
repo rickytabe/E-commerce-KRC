@@ -34,6 +34,7 @@ export function SortableList<T extends { id: string }>({
   className,
   as: Tag = "ul",
   label,
+  after,
 }: {
   items: T[];
   onReorder: (next: T[]) => void;
@@ -42,6 +43,8 @@ export function SortableList<T extends { id: string }>({
   className?: string;
   as?: "ul" | "ol";
   label: (item: T) => string;
+  /** Extra non-draggable entries shown after the items (e.g. uploads in progress). */
+  after?: React.ReactNode;
 }) {
   // A stable id keeps dnd-kit's generated aria ids the same on server and browser.
   const id = useId();
@@ -79,7 +82,9 @@ export function SortableList<T extends { id: string }>({
       }}
     >
       <SortableContext items={items.map((i) => i.id)} strategy={layout === "grid" ? rectSortingStrategy : verticalListSortingStrategy}>
-        <Tag className={className}>{items.map((it, i) => render(it, i))}</Tag>
+        <Tag className={className}>{items.map((it, i) => render(it, i))}
+          {after}
+        </Tag>
       </SortableContext>
     </DndContext>
   );

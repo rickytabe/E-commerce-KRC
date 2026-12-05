@@ -66,6 +66,7 @@ type StoreState = {
   add: (p: Product, sel: Selection, qty?: number) => void;
   setQty: (key: string, qty: number) => void;
   remove: (key: string) => void;
+  clear: () => void;
   qtyOf: (key: string) => number;
   wishlist: string[];
   toggleWish: (id: string) => void;
@@ -152,6 +153,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       add,
       setQty,
       remove,
+      clear: () => cartStore.set(EMPTY_CART),
       qtyOf: (key) => cart.find((l) => l.key === key)?.qty ?? 0,
       wishlist,
       toggleWish,
