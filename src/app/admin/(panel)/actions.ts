@@ -69,6 +69,7 @@ export async function saveProduct(_: FormState, form: FormData): Promise<FormSta
   const condition = form.get("condition") === "refurbished" ? "refurbished" : "new";
   const price = int(form.get("price"));
   const was = int(form.get("was"));
+  const cost = int(form.get("cost"));
   const stock = int(form.get("stock"));
   const warrantyMonths = int(form.get("warrantyMonths")) ?? 0;
   const deal = String(form.get("dealEndsAt") ?? "");
@@ -80,6 +81,7 @@ export async function saveProduct(_: FormState, form: FormData): Promise<FormSta
   if (!categoryId) return fail("categoryId", "Choose a category.");
   if (price == null || Number.isNaN(price) || price <= 0) return fail("price", "Enter the price, e.g. 248 000.");
   if (was != null && (Number.isNaN(was) || was <= price)) return fail("was", "The old price must be higher than the price, or left empty.");
+  if (cost != null && (Number.isNaN(cost) || cost < 0)) return fail("cost", "The cost price is a whole number of FCFA, or left empty.");
   if (stock == null || Number.isNaN(stock) || stock < 0) return fail("stock", "Enter how many are in stock (0 or more).");
   if (Number.isNaN(warrantyMonths) || warrantyMonths < 0) return fail("warrantyMonths", "Choose a warranty.");
 
@@ -123,6 +125,7 @@ export async function saveProduct(_: FormState, form: FormData): Promise<FormSta
     grade: condition === "refurbished" ? String(form.get("grade") ?? "").trim() || null : null,
     price,
     was,
+    cost,
     stock,
     warrantyMonths,
     highlights: highlights.data.filter(Boolean),

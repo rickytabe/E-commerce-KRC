@@ -22,7 +22,9 @@ export async function getOverview() {
   // appear twice ($1, $6) and Postgres wouldn't match the SELECT to the GROUP BY.
   const dayExpr = sql<string>`to_char((${orders.paidAt} at time zone ${sql.raw(`'${SHOP_TZ}'`)})::date, 'YYYY-MM-DD')`;
   // Independent reads, so they go to the database together.
-  const [[p], byStatus, [rev], daily, recent, lowStock] = await Promise.all([
+  const lineCost = sql`coalesce(${orderItems.unitCost}, ${products.cost})`;
+  const paid30 = and(inArray(orders.status, [...paidStatuses]), sql`${orders.paidAt} > now() - interval '30 days'`);
+  const [[p], byStatus, [rev], daily, recent, lowStock, [margin], topSellers] = await Promise.all([
     db
       .select({
         active: sql<number>`count(*) filter (where ${products.active})::int`,
@@ -30,6 +32,11 @@ export async function getOverview() {
         outOfStock: sql<number>`count(*) filter (where ${products.active} and ${products.stock} = 0)::int`,
         lowStock: sql<number>`count(*) filter (where ${products.active} and ${products.stock} between 1 and ${LOW_STOCK})::int`,
         stockValue: sql<number>`coalesce(sum(${products.price} * ${products.stock}) filter (where ${products.active}), 0)::bigint`,
+        units: sql<number>`coalesce(sum(${products.stock}) filter (where ${products.active}), 0)::int`,
+        // Stock at cost, and the same stock at selling prices, for products with a cost price.
+        stockCost: sql<number>`coalesce(sum(${products.cost} * ${products.stock}) filter (where ${products.active} and ${products.cost} is not null), 0)::bigint`,
+        stockCostedValue: sql<number>`coalesce(sum(${products.price} * ${products.stock}) filter (where ${products.active} and ${products.cost} is not null), 0)::bigint`,
+        missingCost: sql<number>`count(*) filter (where ${products.active} and ${products.cost} is null)::int`,
       })
       .from(products),
     db.select({ status: orders.status, n: count() }).from(orders).groupBy(orders.status),
@@ -38,6 +45,8 @@ export async function getOverview() {
         total: sql<number>`coalesce(${sum(orders.total)}, 0)::bigint`,
         last30: sql<number>`coalesce(sum(${orders.total}) filter (where ${orders.paidAt} > now() - interval '30 days'), 0)::bigint`,
         count30: sql<number>`count(*) filter (where ${orders.paidAt} > now() - interval '30 days')::int`,
+        orders: sql<number>`count(*)::int`,
+        delivery30: sql<number>`coalesce(sum(${orders.deliveryFee}) filter (where ${orders.paidAt} > now() - interval '30 days'), 0)::bigint`,
         prev30: sql<number>`coalesce(sum(${orders.total}) filter (where ${orders.paidAt} > now() - interval '60 days' and ${orders.paidAt} <= now() - interval '30 days'), 0)::bigint`,
       })
       .from(orders)
@@ -58,14 +67,43 @@ export async function getOverview() {
       .where(and(eq(products.active, true), lte(products.stock, LOW_STOCK)))
       .orderBy(asc(products.stock), asc(products.name))
       .limit(8),
+    // Profit on items sold in the last 30 days. Uses the cost saved on the order
+    // line, or the product's current cost price when the line has none.
+    db
+      .select({
+        sales: sql<number>`coalesce(sum(${orderItems.lineTotal}), 0)::bigint`,
+        costedSales: sql<number>`coalesce(sum(${orderItems.lineTotal}) filter (where ${lineCost} is not null), 0)::bigint`,
+        profit: sql<number>`coalesce(sum(${orderItems.lineTotal} - ${orderItems.qty} * ${lineCost}) filter (where ${lineCost} is not null), 0)::bigint`,
+        units: sql<number>`coalesce(sum(${orderItems.qty}), 0)::int`,
+        missing: sql<number>`count(*) filter (where ${lineCost} is null)::int`,
+      })
+      .from(orderItems)
+      .innerJoin(orders, eq(orders.id, orderItems.orderId))
+      .leftJoin(products, eq(products.id, orderItems.productId))
+      .where(paid30),
+    db
+      .select({
+        id: orderItems.productId,
+        name: sql<string>`min(${orderItems.name})`,
+        qty: sql<number>`sum(${orderItems.qty})::int`,
+        revenue: sql<number>`sum(${orderItems.lineTotal})::bigint`,
+      })
+      .from(orderItems)
+      .innerJoin(orders, eq(orders.id, orderItems.orderId))
+      .where(paid30)
+      .groupBy(orderItems.productId)
+      .orderBy(desc(sql`sum(${orderItems.lineTotal})`))
+      .limit(5),
   ]);
   const byDay = new Map(daily.map((d) => [d.day, { total: Number(d.total), n: d.n }]));
   const salesDays = lastDays(30).map((date) => ({ date, total: byDay.get(date)?.total ?? 0, orders: byDay.get(date)?.n ?? 0 }));
 
   return {
-    products: { ...p, stockValue: Number(p.stockValue) },
+    products: { ...p, stockValue: Number(p.stockValue), stockCost: Number(p.stockCost), stockCostedValue: Number(p.stockCostedValue) },
     orders: Object.fromEntries(byStatus.map((r) => [r.status, r.n])) as Record<string, number>,
-    revenue: { total: Number(rev.total), last30: Number(rev.last30), count30: rev.count30, prev30: Number(rev.prev30), days: salesDays },
+    revenue: { total: Number(rev.total), orders: rev.orders, last30: Number(rev.last30), count30: rev.count30, prev30: Number(rev.prev30), delivery30: Number(rev.delivery30), days: salesDays },
+    profit: { sales: Number(margin.sales), costedSales: Number(margin.costedSales), profit: Number(margin.profit), units: margin.units, missing: margin.missing },
+    topSellers: topSellers.map((t) => ({ ...t, revenue: Number(t.revenue) })),
     recent,
     lowStock,
   };

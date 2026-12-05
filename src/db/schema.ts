@@ -58,6 +58,8 @@ export const products = pgTable(
     bestseller: boolean("bestseller").notNull().default(false),
     // Merchandising order in listings and rails (lower first); admin-editable.
     position: integer("position").notNull().default(0),
+    // What KRC paid per unit (FCFA). Staff-only: never sent to the shop.
+    cost: integer("cost"),
     // Hidden from the shop when false; never delete products with orders.
     active: boolean("active").notNull().default(true),
     addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
@@ -67,6 +69,7 @@ export const products = pgTable(
     index("products_category_idx").on(t.categoryId),
     check("products_price_positive", sql`${t.price} > 0`),
     check("products_stock_nonnegative", sql`${t.stock} >= 0`),
+    check("products_cost_nonnegative", sql`${t.cost} >= 0`),
   ],
 );
 
@@ -168,6 +171,8 @@ export const orderItems = pgTable(
     name: text("name").notNull(),
     variant: text("variant"), // e.g. "Blue · 128 GB"
     unitPrice: integer("unit_price").notNull(),
+    // The product's cost when it was bought, so profit on past orders stays put.
+    unitCost: integer("unit_cost"),
     qty: integer("qty").notNull(),
     lineTotal: integer("line_total").notNull(),
   },

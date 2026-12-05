@@ -20,6 +20,7 @@ export type ProductFormValues = {
   grade: string;
   price: string;
   was: string;
+  cost: string;
   stock: string;
   warrantyMonths: string;
   description: string;
@@ -102,6 +103,8 @@ export function ProductForm({
   const price = Number(v.price) || 0;
   const was = Number(v.was) || 0;
   const discount = price && was > price ? Math.round((1 - price / was) * 100) : null;
+  const cost = v.cost === "" ? null : Number(v.cost);
+  const margin = price && cost != null ? price - cost : null;
   const allSpecNames = hints.specNames;
   const catSpecNames = hints.specsByCategory[v.categoryId] ?? allSpecNames;
 
@@ -229,6 +232,25 @@ export function ProductForm({
               >
                 <MoneyInput id="was" name="was" value={v.was} onChange={(d) => set("was", d)} invalid={Boolean(err("was")) || Boolean(v.was && was <= price)} placeholder="Price before the discount" describedBy={described("was")} />
                 {v.was && price > 0 && was <= price && !err("was") && <p className="text-xs font-semibold text-red">The old price should be higher than the price.</p>}
+              </Field>
+              <Field
+                label="Cost price"
+                htmlFor="cost"
+                optional
+                error={err("cost")}
+                hint={
+                  margin == null ? (
+                    "What you paid for one. Staff only, never shown in the shop. Used to work out profit."
+                  ) : margin > 0 ? (
+                    <span className="font-semibold text-green">
+                      Profit {margin.toLocaleString("fr-FR")} FCFA each ({Math.round((margin / price) * 100)}% of the price).
+                    </span>
+                  ) : (
+                    <span className="font-semibold text-red">The cost is {margin === 0 ? "the same as" : "higher than"} the price: no profit on this product.</span>
+                  )
+                }
+              >
+                <MoneyInput id="cost" name="cost" value={v.cost} onChange={(d) => set("cost", d)} invalid={Boolean(err("cost"))} placeholder="What you paid for one" describedBy={described("cost")} />
               </Field>
               <Field label="In stock" htmlFor="stock" required error={err("stock")} hint={v.stock === "0" ? "Shows as sold out in the shop." : undefined}>
                 <div>

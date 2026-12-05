@@ -11,25 +11,28 @@ export type Bar = { date: string; value: number; tip: string };
  * labels and tooltip text arrive already formatted, so the same chart shows
  * visitors or money. A hidden table carries every value for screen readers.
  */
-export function DailyBars({ bars, ticks, tickLabels, label, unit }: { bars: Bar[]; ticks: number[]; tickLabels: string[]; label: string; unit: string }) {
+export function DailyBars({ bars, ticks, tickLabels, label, unit, height = "h-40" }: { bars: Bar[]; ticks: number[]; tickLabels: string[]; label: string; unit: string; height?: "h-40" | "fill" }) {
   const [active, setActive] = useState<number | null>(null);
   const top = ticks[ticks.length - 1] || 1;
   const a = active != null ? bars[active] : null;
+  // "fill" grows with its card (at least h-40); otherwise a fixed height.
+  const fill = height === "fill";
+  const box = fill ? "flex-1 min-h-40" : height;
 
   return (
-    <figure className="min-w-0">
-      <div className="flex gap-2">
+    <figure className={`min-w-0 ${fill ? "flex flex-1 flex-col" : ""}`}>
+      <div className={`flex gap-2 ${fill ? "flex-1" : ""}`}>
         {/* Axis labels, aligned to the gridlines. */}
-        <div className="tabular relative h-40 w-12 shrink-0 text-right text-xs text-muted" aria-hidden>
+        <div className={`tabular relative ${fill ? "mb-[22px]" : height} w-12 shrink-0 text-right text-xs text-muted`} aria-hidden>
           {ticks.map((t, i) => (
             <span key={t} className="absolute right-0 -translate-y-1/2" style={{ top: `${100 - (t / top) * 100}%` }}>
               {tickLabels[i]}
             </span>
           ))}
         </div>
-        <div className="relative min-w-0 flex-1">
+        <div className="relative flex min-w-0 flex-1 flex-col">
           {/* Gridlines share the plot box with the bars, so they line up with the axis labels. */}
-          <div className="relative h-40">
+          <div className={`relative ${box}`}>
             {ticks.map((t) => (
               <div key={t} className="pointer-events-none absolute inset-x-0 border-t border-line" style={{ top: `${100 - (t / top) * 100}%` }} aria-hidden />
             ))}

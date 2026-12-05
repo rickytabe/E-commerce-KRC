@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, getTableColumns } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { categories, deliveryRegions, productImages, products, wholesaleTiers } from "@/db/schema";
 import type { Catalog, Product } from "@/lib/catalog";
@@ -13,13 +13,18 @@ export const CATALOG_TAG = "catalog";
  * every page and prerendered at build. Fine for hundreds of products; move
  * search and listing to SQL queries when the catalog grows past that.
  */
+// Every product column except the cost price, which is staff-only and must never
+// reach the shop or its cache.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const { cost: _cost, ...shopColumns } = getTableColumns(products);
+
 export async function getCatalog(): Promise<Catalog> {
   "use cache";
   cacheTag(CATALOG_TAG);
   cacheLife("hours");
 
   const [productRows, imageRows, tierRows, categoryRows, regionRows] = await Promise.all([
-    db.select().from(products).where(eq(products.active, true)).orderBy(asc(products.position), asc(products.addedAt)),
+    db.select(shopColumns).from(products).where(eq(products.active, true)).orderBy(asc(products.position), asc(products.addedAt)),
     db.select().from(productImages).orderBy(asc(productImages.productId), asc(productImages.position)),
     db.select().from(wholesaleTiers).orderBy(asc(wholesaleTiers.minQty)),
     db.select().from(categories).orderBy(asc(categories.position)),
