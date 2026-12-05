@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ExternalLink, LayoutDashboard, LogOut, Menu, Package, ShoppingBag, Tags, Truck, X } from "lucide-react";
+import { ExternalLink, KeyRound, LayoutDashboard, LogOut, Menu, Package, ShoppingBag, Tags, Truck, Users, X } from "lucide-react";
 import { authClient } from "@/lib/auth/client";
 
 const items = [
@@ -12,10 +12,11 @@ const items = [
   { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/categories", label: "Categories", icon: Tags },
-  { href: "/admin/delivery", label: "Delivery", icon: Truck },
+  { href: "/admin/delivery", label: "Delivery", icon: Truck, superOnly: true },
+  { href: "/admin/team", label: "Team", icon: Users, superOnly: true },
 ];
 
-export function AdminNav({ admin }: { admin: { name: string; email: string } }) {
+export function AdminNav({ admin }: { admin: { name: string; email: string; level: "super" | "admin" } }) {
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -23,7 +24,7 @@ export function AdminNav({ admin }: { admin: { name: string; email: string } }) 
 
   const nav = (
     <nav aria-label="Admin" className="flex flex-col gap-0.5 p-3">
-      {items.map(({ href, label, icon: Icon, exact }) => {
+      {items.filter((i) => !i.superOnly || admin.level === "super").map(({ href, label, icon: Icon, exact }) => {
         const active = exact ? path === href : path === href || path.startsWith(`${href}/`);
         return (
           <Link
@@ -51,7 +52,12 @@ export function AdminNav({ admin }: { admin: { name: string; email: string } }) 
       <div className="px-3 pt-2">
         <p className="truncate text-sm font-semibold">{admin.name}</p>
         <p className="truncate text-xs text-muted">{admin.email}</p>
+        <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-muted">{admin.level === "super" ? "Super admin" : "Admin"}</p>
       </div>
+      <Link href="/admin/account" className="flex h-9 items-center gap-3 rounded-md px-3 text-sm text-ink-2 hover:bg-surface hover:text-ink">
+        <KeyRound className="size-4" aria-hidden />
+        Change password
+      </Link>
       <button
         type="button"
         onClick={async () => {

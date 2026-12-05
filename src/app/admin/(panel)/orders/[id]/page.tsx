@@ -2,13 +2,14 @@ import { notFound } from "next/navigation";
 import { OrderStatusControl } from "@/components/admin/order-status";
 import { Badge, Card, fmtDate, orderStatusLabel, orderStatusTone, PageHeader, paymentLabel, td, TextLink, th } from "@/components/admin/ui";
 import { formatXAF } from "@/lib/catalog";
+import { getAdmin } from "@/lib/server/admin-auth";
 import { getOrder } from "@/lib/server/admin-data";
 
 export const metadata = { title: "Order" };
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const o = await getOrder(id);
+  const [o, admin] = await Promise.all([getOrder(id), getAdmin()]);
   if (!o) notFound();
 
   const rows: [string, React.ReactNode][] = [
@@ -72,7 +73,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <div className="space-y-5">
           <Card title="Status">
             <div className="space-y-3 p-4">
-              <OrderStatusControl id={o.id} status={o.status} />
+              <OrderStatusControl id={o.id} status={o.status} canRefund={admin?.level === "super"} />
               <dl className="space-y-1 text-sm">
                 <div className="flex justify-between gap-3">
                   <dt className="text-ink-2">Payment</dt>

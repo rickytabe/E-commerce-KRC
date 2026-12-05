@@ -6,8 +6,8 @@ import { getOverview, LOW_STOCK } from "@/lib/server/admin-data";
 
 export const metadata = { title: "Overview" };
 
-export default async function OverviewPage() {
-  const o = await getOverview();
+export default async function OverviewPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const [o, sp] = await Promise.all([getOverview(), searchParams]);
   const toShip = (o.orders.paid ?? 0) + (o.orders.packed ?? 0);
 
   const stats = [
@@ -26,6 +26,11 @@ export default async function OverviewPage() {
 
   return (
     <>
+      {sp.error === "super-only" && (
+        <p role="alert" className="mb-4 rounded-md bg-[#fff4e0] px-3 py-2 text-sm font-semibold text-ink">
+          That page is for super admins only.
+        </p>
+      )}
       <PageHeader title="Overview" description={`Stock value at shop prices: ${formatXAF(o.products.stockValue)}`} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">

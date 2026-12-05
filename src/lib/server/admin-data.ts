@@ -153,3 +153,14 @@ export async function getOrder(id: string) {
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, id)).orderBy(asc(orderItems.id));
   return { ...o, items };
 }
+
+export type StaffMember = { userId: string; level: "super" | "admin"; email: string; name: string; banned: boolean; createdAt: Date };
+
+export async function listStaff(): Promise<StaffMember[]> {
+  await connection();
+  const res = await db.execute<{ user_id: string; level: "super" | "admin"; email: string; name: string; banned: boolean | null; created_at: string }>(sql`
+    select s.user_id, s.level, s.created_at, u.email, u.name, u.banned
+    from staff s join neon_auth."user" u on u.id::text = s.user_id
+    order by s.level desc, lower(u.name)`);
+  return res.rows.map((r) => ({ userId: r.user_id, level: r.level, email: r.email, name: r.name, banned: Boolean(r.banned), createdAt: new Date(r.created_at) }));
+}

@@ -10,7 +10,6 @@ export function SignInForm() {
   const router = useRouter();
   const forbidden = useSearchParams().get("error") === "forbidden";
   const session = authClient.useSession();
-  const [mode, setMode] = useState<"in" | "up">("in");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,17 +21,14 @@ export function SignInForm() {
     setPending(true);
     setError(null);
     try {
-      const res =
-        mode === "in"
-          ? await authClient.signIn.email({ email, password })
-          : await authClient.signUp.email({ email, password, name: String(f.get("name")).trim() || email });
+      const res = await authClient.signIn.email({ email, password });
       if (res.error) {
         const msg = res.error.message ?? "";
         setError(
           res.error.status === 401 || /invalid/i.test(msg)
             ? "That email and password don't match. Check them and try again."
-            : /exist/i.test(msg)
-              ? "An account with this email already exists. Sign in instead."
+            : /banned/i.test(msg)
+              ? "This account has been disabled. Contact a super admin."
               : msg || "Something went wrong. Try again.",
         );
         return;
@@ -49,10 +45,10 @@ export function SignInForm() {
   if (forbidden && session.data?.user) {
     return (
       <div className="space-y-4 text-center">
-        <h1 className="text-lg font-bold">No admin access yet</h1>
+        <h1 className="text-lg font-bold">No dashboard access</h1>
         <p className="text-sm text-ink-2">
-          You're signed in as <strong className="font-semibold text-ink">{session.data.user.email}</strong>, but this account isn't an
-          admin. Ask the shop owner to grant access, then sign in again.
+          You're signed in as <strong className="font-semibold text-ink">{session.data.user.email}</strong>, which isn't a staff account.
+          Staff accounts are created by a super admin.
         </p>
         <div className="flex justify-center gap-2">
           <button
@@ -77,27 +73,19 @@ export function SignInForm() {
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       <div>
-        <h1 className="text-lg font-bold">{mode === "in" ? "Sign in to KRC Admin" : "Create your account"}</h1>
-        <p className="mt-1 text-sm text-ink-2">
-          {mode === "in" ? "For Kerosene Republic staff." : "Admin access is granted separately by the shop owner."}
-        </p>
+        <h1 className="text-lg font-bold">Sign in to KRC Admin</h1>
+        <p className="mt-1 text-sm text-ink-2">For Kerosene Republic staff. Accounts are created by a super admin.</p>
       </div>
-      {mode === "up" && (
-        <Field label="Your name" htmlFor="name">
-          <input id="name" name="name" autoComplete="name" className={inputCls} />
-        </Field>
-      )}
       <Field label="Email" htmlFor="email">
         <input id="email" name="email" type="email" required autoComplete="email" className={inputCls} />
       </Field>
-      <Field label="Password" htmlFor="password" hint={mode === "up" ? "At least 8 characters." : undefined}>
+      <Field label="Password" htmlFor="password">
         <input
           id="password"
           name="password"
           type="password"
           required
-          minLength={8}
-          autoComplete={mode === "in" ? "current-password" : "new-password"}
+          autoComplete="current-password"
           className={inputCls}
         />
       </Field>
@@ -107,21 +95,8 @@ export function SignInForm() {
         </p>
       )}
       <button type="submit" disabled={pending} className={`${btnPrimary} w-full`}>
-        {pending ? "Please wait…" : mode === "in" ? "Sign in" : "Create account"}
+        {pending ? "Signing in…" : "Sign in"}
       </button>
-      <p className="text-center text-sm text-ink-2">
-        {mode === "in" ? "First time here? " : "Already have an account? "}
-        <button
-          type="button"
-          className="font-semibold text-blue hover:underline"
-          onClick={() => {
-            setMode(mode === "in" ? "up" : "in");
-            setError(null);
-          }}
-        >
-          {mode === "in" ? "Create an account" : "Sign in"}
-        </button>
-      </p>
     </form>
   );
 }

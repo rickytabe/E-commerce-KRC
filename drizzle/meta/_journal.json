@@ -15,6 +15,13 @@
       "when": 1796458097052,
       "tag": "0001_slim_ink",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796461118475,
+      "tag": "0002_curly_frog_thor",
+      "breakpoints": true
     }
   ]
 }

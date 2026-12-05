@@ -5,7 +5,7 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { categories, deliveryRegions, orderItems, orders, productImages, products, wholesaleTiers } from "@/db/schema";
-import { requireAdmin } from "@/lib/server/admin-auth";
+import { requireAdmin, requireSuper } from "@/lib/server/admin-auth";
 import { CATALOG_TAG } from "@/lib/server/catalog";
 import { db } from "@/lib/server/db";
 
@@ -193,7 +193,7 @@ export async function setProductStock(id: string, stock: number) {
 
 /** Deletes only products that never sold; anything with orders can only be hidden. */
 export async function deleteProduct(id: string): Promise<FormState> {
-  await requireAdmin();
+  await requireSuper();
   const [{ n }] = await db.select({ n: count() }).from(orderItems).where(eq(orderItems.productId, id));
   if (n > 0) return { error: "This product appears in orders, so it can't be deleted. Hide it from the shop instead." };
   await db.delete(products).where(eq(products.id, id));
@@ -232,7 +232,7 @@ export async function saveCategory(_: FormState, form: FormData): Promise<FormSt
 }
 
 export async function deleteCategory(id: string): Promise<FormState> {
-  await requireAdmin();
+  await requireSuper();
   const [{ n }] = await db.select({ n: count() }).from(products).where(eq(products.categoryId, id));
   if (n > 0) return { error: `Move or delete its ${n} product${n === 1 ? "" : "s"} first.` };
   await db.delete(categories).where(eq(categories.id, id));
@@ -243,7 +243,7 @@ export async function deleteCategory(id: string): Promise<FormState> {
 /* ------------------------------------------------------------ delivery regions */
 
 export async function saveRegion(_: FormState, form: FormData): Promise<FormState> {
-  await requireAdmin();
+  await requireSuper();
   const name = String(form.get("name") ?? "");
   const city = String(form.get("city") ?? "").trim();
   const days = int(form.get("days"));
@@ -261,8 +261,9 @@ export async function saveRegion(_: FormState, form: FormData): Promise<FormStat
 const statuses = orders.status.enumValues;
 
 export async function setOrderStatus(id: string, status: string): Promise<FormState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   if (!statuses.includes(status as (typeof statuses)[number])) return { error: "Unknown status." };
+  if (status === "refunded" && admin.level !== "super") return { error: "Only a super admin can mark an order as refunded." };
   const s = status as (typeof statuses)[number];
   await db
     .update(orders)

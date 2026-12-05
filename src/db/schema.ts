@@ -173,3 +173,24 @@ export const orderItems = pgTable(
   },
   (t) => [index("order_items_order_idx").on(t.orderId), check("order_items_qty_positive", sql`${t.qty} > 0`)],
 );
+
+/* ------------------------------------------------------------ staff */
+
+/**
+ * Who may use /admin. Accounts live in Neon Auth (neon_auth."user"); a row
+ * here is what makes an account staff. Only super admins create staff, from
+ * the Team page, so there is no public sign-up for the dashboard.
+ *
+ * - super: everything, plus Team, delivery fees, deletions and refunds.
+ *   Their Neon Auth role is "admin" so they can create and manage accounts.
+ * - admin: day-to-day work (products, categories, orders). Their Neon Auth
+ *   role stays "user", so they can't reach the account-management API.
+ */
+export const staffLevelEnum = pgEnum("staff_level", ["super", "admin"]);
+
+export const staff = pgTable("staff", {
+  userId: text("user_id").primaryKey(), // neon_auth."user".id
+  level: staffLevelEnum("level").notNull().default("admin"),
+  createdBy: text("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
