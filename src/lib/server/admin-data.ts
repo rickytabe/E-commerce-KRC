@@ -10,6 +10,10 @@ import { db } from "./db";
 
 export const LOW_STOCK = 5;
 
+/* Correlated subqueries below use plain SQL with aliases: Drizzle leaves
+   columns unqualified in single-table selects, so a bare "id" inside a
+   subquery would bind to the inner table's own id. */
+
 export async function getOverview() {
   await connection();
   const [p] = await db
@@ -79,7 +83,7 @@ export async function listAdminProducts(f: { q?: string; category?: string; stat
       stock: products.stock,
       active: products.active,
       condition: products.condition,
-      image: sql<string | null>`(select ${productImages.src} from ${productImages} where ${productImages.productId} = ${products.id} order by ${productImages.position} limit 1)`,
+      image: sql<string | null>`(select pi.src from product_images pi where pi.product_id = "products"."id" order by pi.position limit 1)`,
     })
     .from(products)
     .where(where.length ? and(...where) : undefined)
@@ -107,7 +111,7 @@ export async function listCategories() {
       name: categories.name,
       image: categories.image,
       position: categories.position,
-      productCount: sql<number>`(select count(*) from ${products} where ${products.categoryId} = ${categories.id})::int`,
+      productCount: sql<number>`(select count(*) from products p where p.category_id = "categories"."id")::int`,
     })
     .from(categories)
     .orderBy(asc(categories.position));
@@ -137,7 +141,7 @@ export async function listOrders(f: { status?: string; q?: string }) {
       status: orders.status,
       paymentMethod: orders.paymentMethod,
       createdAt: orders.createdAt,
-      items: sql<number>`(select coalesce(sum(${orderItems.qty}), 0) from ${orderItems} where ${orderItems.orderId} = ${orders.id})::int`,
+      items: sql<number>`(select coalesce(sum(oi.qty), 0) from order_items oi where oi.order_id = "orders"."id")::int`,
     })
     .from(orders)
     .where(where.length ? and(...where) : undefined)
