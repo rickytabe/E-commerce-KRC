@@ -58,7 +58,7 @@ export function TrafficPanel({ result, productNames }: { result: TrafficResult; 
               <code className="rounded bg-surface px-1">VERCEL_ANALYTICS_TOKEN</code> to show them here.
             </>
           ) : (
-            <>Couldn&apos;t load traffic right now: {result.message}</>
+            <>Traffic isn&apos;t showing. {result.message}</>
           )}{" "}
           They&apos;re also in the{" "}
           <a href="https://vercel.com/dashboard" target="_blank" rel="noreferrer" className="font-semibold text-blue hover:underline">

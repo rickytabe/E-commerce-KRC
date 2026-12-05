@@ -51,7 +51,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     <td className={td}>
                       <Badge tone={orderStatusTone[o.status]}>{orderStatusLabel[o.status]}</Badge>
                     </td>
-                    <td className={`${td} tabular text-right`}>
+                    <td className={`${td} tabular whitespace-nowrap text-right`}>
                       <span className="font-semibold">{formatXAF(o.total)}</span>
                       <p className="text-xs text-muted">
                         {o.items} item{o.items === 1 ? "" : "s"}

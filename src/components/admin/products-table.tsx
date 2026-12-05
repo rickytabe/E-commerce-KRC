@@ -77,7 +77,7 @@ export function ProductsTable({
       ) : (
         <Card>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px]">
+            <table className="w-full min-w-[880px]">
               <thead className="border-b border-line">
                 <tr>
                   <th className={th}>Product</th>
@@ -132,7 +132,7 @@ function Row({ p, category }: { p: ProductRow; category: string }) {
   return (
     <ClickableRow href={`/admin/products/${p.id}`} className={active ? "" : "text-muted"}>
       <td className={td}>
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-60 items-center gap-3">
           <div className={`relative size-11 shrink-0 overflow-hidden rounded bg-surface ${active ? "" : "opacity-50"}`}>
             {p.image && <Image src={imgUrl(p.image, 88)} alt="" fill sizes="44px" className="object-cover" />}
           </div>
@@ -147,14 +147,14 @@ function Row({ p, category }: { p: ProductRow; category: string }) {
         </div>
       </td>
       <td className={td}>{category}</td>
-      <td className={`${td} tabular text-right`}>
+      <td className={`${td} tabular whitespace-nowrap text-right`}>
         <span className="font-semibold">{formatXAF(p.price)}</span>
         {p.was && <p className="text-xs text-muted line-through">{formatXAF(p.was)}</p>}
       </td>
       <td className={td}>
         <StockCell id={p.id} name={p.name} stock={p.stock} />
       </td>
-      <td className={td}>{active ? <Badge tone="green">In the shop</Badge> : <Badge>Hidden</Badge>}</td>
+      <td className={`${td} whitespace-nowrap`}>{active ? <Badge tone="green">In the shop</Badge> : <Badge>Hidden</Badge>}</td>
       <td className={`${td} text-right`}>
         <div className="flex items-center justify-end gap-1">
           {active && (

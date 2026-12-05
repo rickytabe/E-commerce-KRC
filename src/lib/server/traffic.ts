@@ -103,8 +103,21 @@ export async function getTraffic(): Promise<TrafficResult> {
   since.setUTCDate(since.getUTCDate() - 29);
   try {
     return { status: "ok", data: await load(since.toISOString(), until.toISOString()) };
-  } catch (e) {
-    const message = e instanceof ApiError && (e.status === 401 || e.status === 403) ? "The Vercel token was refused. Check that it's valid and can read this team." : e instanceof Error ? e.message : "Couldn't load traffic.";
-    return { status: "error", message };
+  } catch {
+    // Errors thrown inside the cached load() lose their details in production,
+    // so ask once more, uncached, to learn what went wrong.
+    try {
+      await query("visits", "deviceType", { since: since.toISOString(), until: until.toISOString(), limit: 1 });
+      return { status: "error", message: "Vercel Analytics didn't answer properly. Try again in a few minutes." };
+    } catch (e) {
+      const status = e instanceof ApiError ? e.status : 0;
+      const message =
+        status === 401 || status === 403
+          ? "Vercel refused the access token (VERCEL_ANALYTICS_TOKEN). It has probably expired or been deleted. Create a new token in Vercel, replace the old one in the project's environment variables, then redeploy."
+          : status === 429
+            ? "Vercel Analytics is busy. Try again in a few minutes."
+            : "Couldn't reach Vercel Analytics. Try again in a few minutes.";
+      return { status: "error", message };
+    }
   }
 }

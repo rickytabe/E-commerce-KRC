@@ -47,9 +47,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                       {i.productId ? <TextLink href={`/admin/products/${i.productId}`}>{i.name}</TextLink> : i.name}
                       {i.variant && <p className="text-xs text-muted">{i.variant}</p>}
                     </td>
-                    <td className={`${td} tabular text-right`}>{formatXAF(i.unitPrice)}</td>
-                    <td className={`${td} tabular text-right`}>{i.qty}</td>
-                    <td className={`${td} tabular text-right font-semibold`}>{formatXAF(i.lineTotal)}</td>
+                    <td className={`${td} tabular whitespace-nowrap text-right`}>{formatXAF(i.unitPrice)}</td>
+                    <td className={`${td} tabular whitespace-nowrap text-right`}>{i.qty}</td>
+                    <td className={`${td} tabular whitespace-nowrap text-right font-semibold`}>{formatXAF(i.lineTotal)}</td>
                   </tr>
                 ))}
               </tbody>

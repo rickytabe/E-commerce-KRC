@@ -88,7 +88,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
                       <td className={td}>
                         <Badge tone={orderStatusTone[r.status]}>{orderStatusLabel[r.status]}</Badge>
                       </td>
-                      <td className={`${td} tabular text-right font-semibold`}>{formatXAF(r.total)}</td>
+                      <td className={`${td} tabular whitespace-nowrap text-right font-semibold`}>{formatXAF(r.total)}</td>
                     </ClickableRow>
                   ))
                 )}
