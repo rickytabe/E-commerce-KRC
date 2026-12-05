@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { ProductRowActions } from "@/components/admin/product-row-actions";
+import { StockInput, VisibilityToggle } from "@/components/admin/product-row-actions";
 import { Badge, btnPrimary, btnSecondary, Card, EmptyRow, inputCls, PageHeader, td, th } from "@/components/admin/ui";
 import { formatXAF, imgUrl } from "@/lib/catalog";
 import { listAdminProducts, listCategories } from "@/lib/server/admin-data";
@@ -93,11 +93,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                       {p.was && <p className="text-xs text-muted line-through">{formatXAF(p.was)}</p>}
                     </td>
                     <td className={td}>
-                      <ProductRowActions.Stock id={p.id} stock={p.stock} />
+                      <StockInput id={p.id} stock={p.stock} />
                     </td>
                     <td className={td}>{p.active ? <Badge tone="green">In the shop</Badge> : <Badge>Hidden</Badge>}</td>
                     <td className={`${td} text-right`}>
-                      <ProductRowActions.Toggle id={p.id} active={p.active} slug={p.slug} />
+                      <VisibilityToggle id={p.id} active={p.active} slug={p.slug} />
                     </td>
                   </tr>
                 ))

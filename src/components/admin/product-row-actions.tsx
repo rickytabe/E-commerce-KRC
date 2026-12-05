@@ -79,4 +79,5 @@ function Toggle({ id, active, slug }: { id: string; active: boolean; slug: strin
   );
 }
 
-export const ProductRowActions = { Stock, Toggle };
+// Named exports: a client module can't be dotted into from a server component.
+export { Stock as StockInput, Toggle as VisibilityToggle };
