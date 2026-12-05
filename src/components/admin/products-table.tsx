@@ -82,7 +82,7 @@ export function ProductsTable({
                 <tr>
                   <th className={th}>Product</th>
                   <th className={th}>Category</th>
-                  <th className={`${th} text-right`}>Price</th>
+                  <th className={`${th} text-right`}>Selling price</th>
                   <th className={th}>In stock</th>
                   <th className={th}>Status</th>
                   <th className={th}>

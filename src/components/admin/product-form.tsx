@@ -113,13 +113,13 @@ export function ProductForm({
     if (!v.name.trim()) e.name = "Give the product a name.";
     if (!v.brand.trim()) e.brand = "Choose or add the brand.";
     if (!v.categoryId) e.categoryId = "Choose a category.";
-    if (!price) e.price = "Enter the price.";
-    if (v.was && was <= price) e.was = "The old price must be higher than the price, or left empty.";
+    if (!price) e.price = "Enter the selling price.";
+    if (v.was && was <= price) e.was = "The old price must be higher than the selling price, or left empty.";
     if (v.stock === "") e.stock = "Enter how many are in stock (0 if none).";
     if (v.specs.some(([a, b]) => (a.trim() && !b.trim()) || (!a.trim() && b.trim()))) e.specs = "Each specification needs both a name and a value.";
     if (v.options.some((o) => (o.name.trim() || o.values.some((x) => x.label.trim())) && !o.name.trim())) e.options = "Choose a type (e.g. Storage) for each option.";
     if (v.options.some((o) => o.name.trim() && !o.values.some((x) => x.label.trim()))) e.options = "Add at least one choice to each option, e.g. 128 GB.";
-    if (v.tiers.some((t) => (t.minQty || t.price) && (t.minQty < 2 || !t.price || t.price >= price))) e.tiers = "Each wholesale price needs 2 or more units and a price below the normal price.";
+    if (v.tiers.some((t) => (t.minQty || t.price) && (t.minQty < 2 || !t.price || t.price >= price))) e.tiers = "Each wholesale price needs 2 or more units and a price below the selling price.";
     return e;
   }
 
@@ -220,7 +220,7 @@ export function ProductForm({
 
           <Card title="Price and stock">
             <div className="grid gap-4 p-4 sm:grid-cols-2">
-              <Field label="Price" htmlFor="price" required error={err("price")}>
+              <Field label="Selling price" htmlFor="price" required error={err("price")}>
                 <MoneyInput id="price" name="price" value={v.price} onChange={(d) => set("price", d)} invalid={Boolean(err("price"))} placeholder="e.g. 248 000" describedBy={described("price")} />
               </Field>
               <Field
@@ -231,7 +231,7 @@ export function ProductForm({
                 hint={discount ? <span className="font-semibold text-green">Shows as {discount}% off in the shop.</span> : "Fill in to show a discount."}
               >
                 <MoneyInput id="was" name="was" value={v.was} onChange={(d) => set("was", d)} invalid={Boolean(err("was")) || Boolean(v.was && was <= price)} placeholder="Price before the discount" describedBy={described("was")} />
-                {v.was && price > 0 && was <= price && !err("was") && <p className="text-xs font-semibold text-red">The old price should be higher than the price.</p>}
+                {v.was && price > 0 && was <= price && !err("was") && <p className="text-xs font-semibold text-red">The old price should be higher than the selling price.</p>}
               </Field>
               <Field
                 label="Cost price"
@@ -243,10 +243,10 @@ export function ProductForm({
                     "What you paid for one. Staff only, never shown in the shop. Used to work out profit."
                   ) : margin > 0 ? (
                     <span className="font-semibold text-green">
-                      Profit {margin.toLocaleString("fr-FR")} FCFA each ({Math.round((margin / price) * 100)}% of the price).
+                      Profit {margin.toLocaleString("fr-FR")} FCFA each ({Math.round((margin / price) * 100)}% of the selling price).
                     </span>
                   ) : (
-                    <span className="font-semibold text-red">The cost is {margin === 0 ? "the same as" : "higher than"} the price: no profit on this product.</span>
+                    <span className="font-semibold text-red">The cost price is {margin === 0 ? "the same as" : "higher than"} the selling price: no profit on this product.</span>
                   )
                 }
               >
@@ -275,7 +275,7 @@ export function ProductForm({
               <Field label="Description" htmlFor="description">
                 <textarea id="description" name="description" rows={4} value={v.description} onChange={(e) => set("description", e.target.value)} placeholder="A few sentences about the product." className={textareaCls} />
               </Field>
-              <Field label="Key points" error={err("highlights")} hint="Short points shown as bullets next to the price. Press Enter to add the next one.">
+              <Field label="Key points" error={err("highlights")} hint="Short points shown as bullets next to the selling price. Press Enter to add the next one.">
                 <PointsEditor value={points} onChange={setPoints} />
               </Field>
             </div>

@@ -79,8 +79,8 @@ export async function saveProduct(_: FormState, form: FormData): Promise<FormSta
   if (!slugify(name)) return fail("name", "The name needs at least one letter or number.");
   if (!brand) return fail("brand", "Choose or add the brand, e.g. Samsung.");
   if (!categoryId) return fail("categoryId", "Choose a category.");
-  if (price == null || Number.isNaN(price) || price <= 0) return fail("price", "Enter the price, e.g. 248 000.");
-  if (was != null && (Number.isNaN(was) || was <= price)) return fail("was", "The old price must be higher than the price, or left empty.");
+  if (price == null || Number.isNaN(price) || price <= 0) return fail("price", "Enter the selling price, e.g. 248 000.");
+  if (was != null && (Number.isNaN(was) || was <= price)) return fail("was", "The old price must be higher than the selling price, or left empty.");
   if (cost != null && (Number.isNaN(cost) || cost < 0)) return fail("cost", "The cost price is a whole number of FCFA, or left empty.");
   if (stock == null || Number.isNaN(stock) || stock < 0) return fail("stock", "Enter how many are in stock (0 or more).");
   if (Number.isNaN(warrantyMonths) || warrantyMonths < 0) return fail("warrantyMonths", "Choose a warranty.");
@@ -109,7 +109,7 @@ export async function saveProduct(_: FormState, form: FormData): Promise<FormSta
   const tierRows = tiers.data.filter((t) => t.minQty || t.price);
   for (const t of tierRows) {
     if (t.minQty < 2) return fail("tiers", "Wholesale prices start from 2 units or more.");
-    if (t.price <= 0 || t.price >= price) return fail("tiers", "Each wholesale price must be below the normal price.");
+    if (t.price <= 0 || t.price >= price) return fail("tiers", "Each wholesale price must be below the selling price.");
   }
   if (new Set(tierRows.map((t) => t.minQty)).size !== tierRows.length) return fail("tiers", "Each number of units can only appear once.");
 
