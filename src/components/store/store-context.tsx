@@ -7,7 +7,8 @@ import { Check, X } from "lucide-react";
 import { dict, type Dict, type Lang } from "@/lib/i18n";
 import { createPersistentStore } from "@/lib/persistent-store";
 import { trackEvent } from "@/lib/analytics";
-import { getProduct, imgUrl, unitPriceFor, type Product } from "@/lib/demo-catalog";
+import { imgUrl, unitPriceFor, type Product } from "@/lib/catalog";
+import { useCatalog } from "./catalog-context";
 
 /* ------------------------------------------------------------ types */
 
@@ -73,6 +74,7 @@ type StoreState = {
 const StoreContext = createContext<StoreState | null>(null);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const { byId } = useCatalog();
   const lang = langStore.useValue();
   const region = regionStore.useValue();
   const cart = cartStore.useValue();
@@ -130,9 +132,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     (id: string) => {
       const adding = !wishStore.read().includes(id);
       wishStore.set((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-      if (adding) trackEvent("wishlist_add", { product: getProduct(id)?.slug ?? id });
+      if (adding) trackEvent("wishlist_add", { product: byId(id)?.slug ?? id });
     },
-    [],
+    [byId],
   );
 
   const value = useMemo<StoreState>(
@@ -212,8 +214,9 @@ export function useStore() {
 /** Cart lines joined with their products (skips lines whose product vanished). */
 export function useCartItems() {
   const { cart } = useStore();
+  const { byId } = useCatalog();
   return cart.flatMap((line) => {
-    const product = getProduct(line.productId);
+    const product = byId(line.productId);
     if (!product) return [];
     const unit = lineUnitPrice(product, line);
     return [{ line, product, unit, total: unit * line.qty }];

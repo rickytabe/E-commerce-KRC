@@ -1,7 +1,7 @@
 import { generateText } from "ai";
 import { aiModel, listGatewayModels } from "@/lib/server/ai";
 import { pool } from "@/lib/server/db";
-import { uploads } from "@/lib/server/storage";
+import { productPhotos, uploads } from "@/lib/server/storage";
 
 /**
  * End-to-end check of every Neon service. Writes and deletes a test object,
@@ -44,7 +44,10 @@ async function checkPostgres() {
     await client.query("create temp table krc_health (v text) on commit drop");
     const ins = await client.query<{ v: string }>("insert into krc_health values ('ok') returning v");
     await client.query("rollback");
-    return { database: rows[0].db, postgres: rows[0].version, writeRoundTrip: ins.rows[0].v };
+    const cat = await client.query<{ products: number; categories: number }>(
+      "select (select count(*) from products where active)::int as products, (select count(*) from categories)::int as categories",
+    );
+    return { database: rows[0].db, postgres: rows[0].version, writeRoundTrip: ins.rows[0].v, catalog: cat.rows[0] };
   } catch (e) {
     await client.query("rollback").catch(() => {});
     throw e;
@@ -61,7 +64,15 @@ async function checkStorage() {
     const read = await (await uploads.download(key)).text();
     const signed = await uploads.url(key, { expiresIn: 60 });
     const viaUrl = await (await fetch(signed)).text();
-    return { bucket: "uploads", upload: true, download: read === body, presignedGet: viaUrl === body };
+    // Public bucket: written with credentials, read anonymously by URL.
+    await productPhotos.upload(key, body, { contentType: "text/plain" });
+    try {
+      const publicUrl = await productPhotos.url(key);
+      const publicRead = (await (await fetch(publicUrl, { cache: "no-store" })).text()) === body;
+      return { uploads: { upload: true, download: read === body, presignedGet: viaUrl === body }, products: { publicRead } };
+    } finally {
+      await productPhotos.delete(key);
+    }
   } finally {
     await uploads.delete(key);
   }

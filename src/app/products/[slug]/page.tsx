@@ -2,15 +2,17 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ProductDetail } from "@/components/store/product-detail";
-import { formatXAF, getProduct, products } from "@/lib/demo-catalog";
+import { formatXAF } from "@/lib/catalog";
+import { getCatalog, getProductBySlug } from "@/lib/server/catalog";
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const { products } = await getCatalog();
   return products.map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const p = getProduct(slug);
+  const p = await getProductBySlug(slug);
   if (!p) return {};
   // The share image comes from ./opengraph-image.tsx (the product's main photo).
   const shareTitle = `${p.name} · ${formatXAF(p.price)}`;
@@ -41,7 +43,7 @@ export default function ProductPage({ params }: PageProps<"/products/[slug]">) {
 
 async function Product({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const product = await getProductBySlug(slug);
   if (!product) notFound();
   return <ProductDetail product={product} />;
 }

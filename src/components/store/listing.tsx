@@ -4,15 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
-import {
-  brands,
-  categories,
-  categoryName,
-  searchProducts,
-  type CategoryId,
-  type Condition,
-  type SortKey,
-} from "@/lib/demo-catalog";
+import { searchProducts, type CategoryId, type Condition, type SortKey } from "@/lib/catalog";
+import { useCatalog } from "./catalog-context";
 import { trackEvent } from "@/lib/analytics";
 import { ProductCard } from "./product-card";
 import { useStore } from "./store-context";
@@ -22,6 +15,7 @@ const SORTS: SortKey[] = ["relevance", "price-asc", "price-desc", "newest", "dis
 
 export function Listing() {
   const { t } = useStore();
+  const { products, categories, brands, categoryName } = useCatalog();
   const sp = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -50,7 +44,7 @@ export function Listing() {
   const sort = (sp.get("sort") as SortKey) || "relevance";
   const page = Math.max(1, Number(sp.get("page") ?? 1) || 1);
 
-  const results = searchProducts({ q, category, brands: selBrands, condition, min, max, inStock, sort });
+  const results = searchProducts(products, categories, { q, category, brands: selBrands, condition, min, max, inStock, sort });
   const pages = Math.max(1, Math.ceil(results.length / PER_PAGE));
 
   // One search event per distinct query; zero-result searches show what to stock.

@@ -5,8 +5,10 @@ export default defineConfig({
   auth: false,
   aiGateway: true,
   buckets: {
-    // "private" is the default; use "public_read" for anonymous reads
+    // Private files (invoices, customer uploads): presigned URLs only.
     uploads: { access: "private" },
+    // Product photos: anyone can read; only the app (admin) can write.
+    products: { access: "public_read" },
   },
   // Branch policy: per-branch tuning
   branch: (branch) => {

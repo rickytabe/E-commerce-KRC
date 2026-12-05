@@ -4,18 +4,21 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Smartphone, Package, Zap } from "lucide-react";
-import { brands, categories, imgUrl, products, type Product } from "@/lib/demo-catalog";
+import { imgUrl, type Product } from "@/lib/catalog";
+import { useCatalog } from "./catalog-context";
 import { ProductCard } from "./product-card";
 import { useStore } from "./store-context";
 
 /* ------------------------------------------------------------ hero row */
 
-const slideImages = [categories[0].image, categories[1].image, categories[6].image];
 const slideLinks = ["/products?category=phones", "/products?category=laptops", "/products?sort=discount"];
 const slideBg = ["bg-[#e9f2e3]", "bg-[#e6eff8]", "bg-[#f1efe8]"];
 
 export function HeroRow() {
   const { t } = useStore();
+  const { categories } = useCatalog();
+  const catImage = (id: string) => categories.find((c) => c.id === id)?.image ?? categories[0]?.image ?? "";
+  const slideImages = [catImage("phones"), catImage("laptops"), catImage("power")];
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const n = t.heroSlides.length;
@@ -258,7 +261,6 @@ function Rail({ items }: { items: Product[] }) {
 
 /* ------------------------------------------------------------ flash deals */
 
-const deals = products.filter((p) => p.dealEndsAt).sort((a, b) => a.dealEndsAt!.localeCompare(b.dealEndsAt!));
 
 function Countdown({ to }: { to: string }) {
   const [now, setNow] = useState<number | null>(null);
@@ -292,6 +294,8 @@ function Countdown({ to }: { to: string }) {
 
 export function FlashDeals() {
   const { t } = useStore();
+  const { products } = useCatalog();
+  const deals = products.filter((p) => p.dealEndsAt).sort((a, b) => a.dealEndsAt!.localeCompare(b.dealEndsAt!));
   if (!deals.length) return null;
   return (
     <Section
@@ -314,6 +318,7 @@ export function FlashDeals() {
 
 export function CategoryTiles() {
   const { t } = useStore();
+  const { categories } = useCatalog();
   return (
     <Section title={t.shopByCategory}>
       <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-11">
@@ -340,6 +345,7 @@ export function CategoryTiles() {
 
 export function BestSellers() {
   const { t } = useStore();
+  const { products } = useCatalog();
   return (
     <Section title={t.bestsellers} href="/products">
       <Rail items={products.filter((p) => p.bestseller)} />
@@ -349,6 +355,7 @@ export function BestSellers() {
 
 export function TopBrands() {
   const { t } = useStore();
+  const { brands } = useCatalog();
   return (
     <Section title={t.topBrands}>
       <ul className="flex flex-wrap gap-2">
@@ -373,6 +380,7 @@ const PAGE = 18;
 
 export function ExploreAll() {
   const { t } = useStore();
+  const { products } = useCatalog();
   const [shown, setShown] = useState(PAGE);
   const list = products.slice(0, shown);
   return (

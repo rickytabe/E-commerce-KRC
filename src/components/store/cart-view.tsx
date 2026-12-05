@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ShoppingCart } from "lucide-react";
-import { formatXAF, imgUrl, products, regions } from "@/lib/demo-catalog";
+import { formatXAF, imgUrl } from "@/lib/catalog";
+import { useCatalog } from "./catalog-context";
 import { PaymentMarks } from "./payment-marks";
 import { ProductCard } from "./product-card";
 import { QtyStepper } from "./qty-stepper";
@@ -12,6 +13,7 @@ import { useCartItems, useStore } from "./store-context";
 export function CartView() {
   const { t, setQty, remove, region, setRegion } = useStore();
   const items = useCartItems();
+  const { products, regions } = useCatalog();
   const count = items.reduce((n, i) => n + i.line.qty, 0);
   const subtotal = items.reduce((n, i) => n + i.total, 0);
   const r = regions.find((x) => x.name === region) ?? regions[0];

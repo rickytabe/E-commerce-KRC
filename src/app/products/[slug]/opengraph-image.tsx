@@ -1,5 +1,6 @@
 import sharp from "sharp";
-import { getProduct, imgUrl, products } from "@/lib/demo-catalog";
+import { imgUrl } from "@/lib/catalog";
+import { getCatalog, getProductBySlug } from "@/lib/server/catalog";
 
 /**
  * Link preview (WhatsApp, Facebook, X, iMessage…) for every product: its main
@@ -12,7 +13,8 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/jpeg";
 export const alt = "Product photo";
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const { products } = await getCatalog();
   return products.map((p) => ({ slug: p.slug }));
 }
 
@@ -27,7 +29,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
 /** Cached per slug, so every product's preview is prerendered at build time. */
 async function render(slug: string): Promise<Uint8Array> {
   "use cache";
-  const product = getProduct(slug);
+  const product = await getProductBySlug(slug);
   const canvas = sharp({ create: { width: size.width, height: size.height, channels: 3, background: white } });
 
   if (!product) return new Uint8Array(await canvas.jpeg().toBuffer());

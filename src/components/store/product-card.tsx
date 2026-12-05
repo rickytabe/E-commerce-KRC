@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Heart, ShoppingCart } from "lucide-react";
-import { discountPct, formatXAF, imgUrl, type Product } from "@/lib/demo-catalog";
+import { discountPct, formatXAF, imgUrl, type Product } from "@/lib/catalog";
 import { QtyStepper } from "./qty-stepper";
 import { defaultSelection, lineKey, useStore } from "./store-context";
 

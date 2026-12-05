@@ -15,7 +15,11 @@ const nextConfig: NextConfig = {
   },
   images: {
     // Placeholder product photography (Unsplash) until KRC supplies its own photos.
-    remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
+    remotePatterns: [
+      { protocol: "https", hostname: "images.unsplash.com" },
+      // Neon Object Storage, public "products" bucket (any branch endpoint).
+      { protocol: "https", hostname: "**.aws.neon.tech", pathname: "/products/**" },
+    ],
   },
 };
 

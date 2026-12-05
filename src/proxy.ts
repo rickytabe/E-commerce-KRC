@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { products } from "@/lib/demo-catalog";
+import { isProductSlug } from "@/lib/server/product-slugs";
 
 /**
  * Real 404s for unknown product URLs.
@@ -8,16 +8,12 @@ import { products } from "@/lib/demo-catalog";
  * page can no longer change the status from 200 (see Next docs, loading.md
  * "Status codes"). The docs' fix: check the slug here, before rendering.
  * Unknown slugs are rewritten to an unmatched path, which Next serves as the
- * not-found page with a 404 status.
- *
- * When the catalog moves to the database, replace this Set with a fast
- * cached slug lookup. Don't fetch full products here.
+ * not-found page with a 404 status. If the database is unreachable we let the
+ * request through: the page still shows its not-found UI.
  */
-const slugs = new Set(products.map((p) => p.slug));
-
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const slug = decodeURIComponent(request.nextUrl.pathname.split("/")[2] ?? "");
-  if (!slugs.has(slug)) {
+  if ((await isProductSlug(slug)) === false) {
     return NextResponse.rewrite(new URL("/_product-not-found", request.url));
   }
 }

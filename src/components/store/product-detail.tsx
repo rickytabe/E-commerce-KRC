@@ -5,16 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, ChevronLeft, ChevronRight, CreditCard, MapPin, RotateCcw, ShieldCheck, ShoppingCart, Store, Truck, Heart } from "lucide-react";
-import {
-  categoryName,
-  discountPct,
-  formatXAF,
-  imgUrl,
-  regions,
-  relatedProducts,
-  unitPriceFor,
-  type Product,
-} from "@/lib/demo-catalog";
+import { discountPct, formatXAF, imgUrl, relatedProducts, unitPriceFor, type Product } from "@/lib/catalog";
+import { useCatalog } from "./catalog-context";
 import { PaymentMarks } from "./payment-marks";
 import { ProductCard } from "./product-card";
 import { QtyStepper } from "./qty-stepper";
@@ -22,6 +14,7 @@ import { defaultSelection, optionDelta, useStore, type Selection } from "./store
 
 export function ProductDetail({ product: p }: { product: Product }) {
   const { t, add, region, setRegion, wishlist, toggleWish } = useStore();
+  const { categoryName, regions } = useCatalog();
   const router = useRouter();
   const [sel, setSel] = useState<Selection>(() => defaultSelection(p));
   const [qty, setQty] = useState(1);
@@ -418,7 +411,8 @@ function Gallery({ product: p }: { product: Product }) {
 
 function Related({ product }: { product: Product }) {
   const { t } = useStore();
-  const items = relatedProducts(product, 6);
+  const { products } = useCatalog();
+  const items = relatedProducts(products, product, 6);
   if (!items.length) return null;
   return (
     <section className="mt-6" aria-labelledby="related">

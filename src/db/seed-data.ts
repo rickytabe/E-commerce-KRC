@@ -1,61 +1,12 @@
 /**
- * DEMO CATALOG: synthetic placeholder data so the storefront can be designed
- * before the database exists. Prices, stock, specs and deal end dates are
- * illustrative. Photos are Unsplash stock placeholders.
- *
- * This module is the seam the real data layer replaces: keep the exported
- * function signatures (getProducts, getProduct, searchProducts…) and back them
- * with Prisma later.
+ * DEMO CATALOG seed: synthetic placeholder data loaded into Neon by
+ * `npm run db:seed`. Prices, stock, specs and deal dates are illustrative;
+ * photos are Unsplash stock placeholders. The site no longer reads this
+ * file: it reads the database (src/lib/server/catalog.ts).
  */
+import type { Product, ProductImage } from "../lib/catalog";
 
-export type CategoryId =
-  | "phones"
-  | "laptops"
-  | "tablets"
-  | "watches"
-  | "audio"
-  | "speakers"
-  | "power"
-  | "computer"
-  | "networking"
-  | "gaming"
-  | "home";
-
-export type Condition = "new" | "refurbished";
-
-export type ProductImage = { src: string; alt: string };
-
-export type ColorVariant = { name: string; hex: string };
-export type OptionValue = { label: string; priceDelta?: number };
-export type OptionGroup = { name: string; values: OptionValue[] };
-
-export type Product = {
-  id: string;
-  slug: string;
-  name: string;
-  brand: string;
-  category: CategoryId;
-  condition: Condition;
-  /** Refurbished grade shown next to the condition, e.g. "Grade A" */
-  grade?: string;
-  images: ProductImage[];
-  price: number; // XAF, base variant
-  was?: number; // XAF, compare-at price
-  stock: number;
-  colors?: ColorVariant[];
-  options?: OptionGroup[];
-  wholesale?: { minQty: number; price: number }[];
-  warrantyMonths: number;
-  highlights: string[];
-  specs: [string, string][];
-  description: string;
-  /** ISO date when the flash deal ends */
-  dealEndsAt?: string;
-  bestseller?: boolean;
-  addedAt: string; // ISO date
-};
-
-export const categories: { id: CategoryId; name: string; image: string }[] = [
+export const seedCategories: { id: string; name: string; image: string }[] = [
   { id: "phones", name: "Phones", image: u("1616410011236-7a42121dd981") },
   { id: "laptops", name: "Laptops", image: u("1541807084-5c52b6b3adef") },
   { id: "tablets", name: "Tablets", image: u("1544244015-0df4b3ffc6b0") },
@@ -87,7 +38,7 @@ function imgs(name: string, ids: (string | { id: string; zoom: [number, number] 
 
 const iso = (daysFromNow: number) => new Date(Date.UTC(2026, 11, 5 + daysFromNow, 22, 0, 0)).toISOString();
 
-const raw: Omit<Product, "id">[] = [
+export const seedProducts: Omit<Product, "id">[] = [
   /* ------------------------------------------------------------ phones */
   {
     slug: "samsung-galaxy-s21-plus-5g",
@@ -1025,75 +976,9 @@ const raw: Omit<Product, "id">[] = [
   },
 ];
 
-export const products: Product[] = raw.map((p) => ({ ...p, id: p.slug }));
-
-/* ------------------------------------------------------------ queries */
-
-export type SortKey = "relevance" | "price-asc" | "price-desc" | "newest" | "discount";
-
-export type ProductQuery = {
-  q?: string;
-  category?: CategoryId;
-  brands?: string[];
-  condition?: Condition;
-  min?: number;
-  max?: number;
-  inStock?: boolean;
-  sort?: SortKey;
-};
-
-export const brands = [...new Set(products.map((p) => p.brand))].sort();
-
-export function getProduct(slug: string) {
-  return products.find((p) => p.slug === slug);
-}
-
-export function categoryName(id: CategoryId) {
-  return categories.find((c) => c.id === id)?.name ?? id;
-}
-
-export function discountPct(p: { price: number; was?: number }) {
-  return p.was ? Math.round(((p.was - p.price) / p.was) * 100) : 0;
-}
-
-export function searchProducts(query: ProductQuery) {
-  const terms = (query.q ?? "").toLowerCase().split(/\s+/).filter(Boolean);
-  let list = products.filter((p) => {
-    if (query.category && p.category !== query.category) return false;
-    if (query.brands?.length && !query.brands.includes(p.brand)) return false;
-    if (query.condition && p.condition !== query.condition) return false;
-    if (query.min != null && p.price < query.min) return false;
-    if (query.max != null && p.price > query.max) return false;
-    if (query.inStock && p.stock === 0) return false;
-    if (terms.length) {
-      const hay = `${p.name} ${p.brand} ${categoryName(p.category)} ${p.highlights.join(" ")}`.toLowerCase();
-      if (!terms.every((t) => hay.includes(t))) return false;
-    }
-    return true;
-  });
-  switch (query.sort) {
-    case "price-asc":
-      list = [...list].sort((a, b) => a.price - b.price);
-      break;
-    case "price-desc":
-      list = [...list].sort((a, b) => b.price - a.price);
-      break;
-    case "newest":
-      list = [...list].sort((a, b) => b.addedAt.localeCompare(a.addedAt));
-      break;
-    case "discount":
-      list = [...list].sort((a, b) => discountPct(b) - discountPct(a));
-      break;
-  }
-  return list;
-}
-
-export function relatedProducts(p: Product, n = 8) {
-  return products.filter((x) => x.category === p.category && x.id !== p.id).slice(0, n);
-}
 
 /** Cameroon's 10 regions with SAMPLE delivery estimates (working days) and fees. */
-export const regions = [
+export const seedRegions = [
   { name: "Littoral", city: "Douala", days: 1, fee: 1500 },
   { name: "Centre", city: "Yaoundé", days: 2, fee: 2500 },
   { name: "Ouest", city: "Bafoussam", days: 2, fee: 3000 },
@@ -1106,18 +991,3 @@ export const regions = [
   { name: "Extrême-Nord", city: "Maroua", days: 5, fee: 6000 },
 ];
 
-export const formatXAF = (n: number) =>
-  `${new Intl.NumberFormat("fr-FR").format(n).replace(/ | /g, " ")} FCFA`;
-
-/** Unit price for a quantity, applying wholesale tiers. */
-export function unitPriceFor(base: number, qty: number, tiers?: { minQty: number; price: number }[], delta = 0) {
-  if (!tiers?.length) return base + delta;
-  const tier = [...tiers].sort((a, b) => b.minQty - a.minQty).find((t) => qty >= t.minQty);
-  return (tier ? tier.price : base) + delta;
-}
-
-/** Image URL helper: appends sizing to an Unsplash URL that may already carry params. */
-export function imgUrl(src: string, w: number, h = w, q = 70, fit: "crop" | "max" = "crop") {
-  const sep = src.includes("?") ? "&" : "?";
-  return `${src}${sep}w=${w}&h=${h}&fit=${fit}&q=${q}&fm=webp`;
-}

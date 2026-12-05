@@ -14,12 +14,22 @@ import { neon } from "files-sdk/neon";
  */
 const env = process.env;
 
+const s3 = {
+  endpoint: env.NEON_STORAGE_ENDPOINT ?? env.AWS_ENDPOINT_URL_S3,
+  region: env.NEON_STORAGE_REGION ?? env.AWS_REGION,
+  accessKeyId: env.NEON_STORAGE_ACCESS_KEY_ID ?? env.AWS_ACCESS_KEY_ID,
+  secretAccessKey: env.NEON_STORAGE_SECRET_ACCESS_KEY ?? env.AWS_SECRET_ACCESS_KEY,
+};
+
+/**
+ * Public product photos. Store the object key in product_images.src
+ * (e.g. "p/<product-id>/<uuid>.jpg"; write each version to a new key, never
+ * overwrite) and imgUrl() turns it into a public URL.
+ */
+export const productPhotos = new Files({
+  adapter: neon({ bucket: "products", ...s3, publicBaseUrl: env.NEXT_PUBLIC_PRODUCT_IMAGES_URL }),
+});
+
 export const uploads = new Files({
-  adapter: neon({
-    bucket: "uploads",
-    endpoint: env.NEON_STORAGE_ENDPOINT ?? env.AWS_ENDPOINT_URL_S3,
-    region: env.NEON_STORAGE_REGION ?? env.AWS_REGION,
-    accessKeyId: env.NEON_STORAGE_ACCESS_KEY_ID ?? env.AWS_ACCESS_KEY_ID,
-    secretAccessKey: env.NEON_STORAGE_SECRET_ACCESS_KEY ?? env.AWS_SECRET_ACCESS_KEY,
-  }),
+  adapter: neon({ bucket: "uploads", ...s3 }),
 });

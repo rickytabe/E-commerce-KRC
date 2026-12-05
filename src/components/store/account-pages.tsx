@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { Heart, UserRound } from "lucide-react";
-import { products } from "@/lib/demo-catalog";
 import { ProductCard } from "./product-card";
+import { useCatalog } from "./catalog-context";
 import { useStore } from "./store-context";
 
 export function AccountSoon() {
@@ -24,6 +24,7 @@ export function AccountSoon() {
 
 export function WishlistView() {
   const { t, wishlist } = useStore();
+  const { products } = useCatalog();
   const items = products.filter((p) => wishlist.includes(p.id));
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 lg:px-6">

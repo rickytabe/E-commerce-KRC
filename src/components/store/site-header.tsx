@@ -3,12 +3,13 @@
 import Form from "next/form";
 import Link from "next/link";
 import { ChevronDown, Heart, MapPin, Menu, Search, ShoppingCart, User } from "lucide-react";
-import { categories, regions } from "@/lib/demo-catalog";
+import { useCatalog } from "./catalog-context";
 import { Logo } from "./logo";
 import { useStore } from "./store-context";
 
 export function SiteHeader() {
   const { t, lang, setLang, region, setRegion, cartCount, wishlist } = useStore();
+  const { categories, regions } = useCatalog();
   const city = regions.find((r) => r.name === region)?.city ?? region;
 
   const nav = [

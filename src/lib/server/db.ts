@@ -1,6 +1,8 @@
 import "server-only";
 import { attachDatabasePool } from "@vercel/functions";
+import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import * as schema from "@/db/schema";
 
 /**
  * Neon Postgres over node-postgres, the driver Neon recommends on Vercel
@@ -25,3 +27,6 @@ if (!globalForDb.krcPool) {
   globalForDb.krcPool = pool;
   attachDatabasePool(pool);
 }
+
+/** Drizzle query builder over the same pool. */
+export const db = drizzle(pool, { schema });
