@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ProductDetail } from "@/components/store/product-detail";
-import { getProduct, products } from "@/lib/demo-catalog";
+import { formatXAF, getProduct, products } from "@/lib/demo-catalog";
 
 export function generateStaticParams() {
   return products.map((p) => ({ slug: p.slug }));
@@ -11,7 +11,23 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const p = getProduct(slug);
-  return p ? { title: p.name, description: p.description } : {};
+  if (!p) return {};
+  // The share image comes from ./opengraph-image.tsx (the product's main photo).
+  const shareTitle = `${p.name} · ${formatXAF(p.price)}`;
+  return {
+    title: p.name,
+    description: p.description,
+    alternates: { canonical: `/products/${p.slug}` },
+    openGraph: {
+      title: shareTitle,
+      description: p.description,
+      url: `/products/${p.slug}`,
+      siteName: "Kerosene Republic",
+      type: "website",
+      locale: "en_CM",
+    },
+    twitter: { card: "summary_large_image", title: shareTitle, description: p.description },
+  };
 }
 
 /* params are per-URL data: read them behind Suspense so the shared App Shell stays instant. */
