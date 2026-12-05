@@ -143,7 +143,29 @@ a {
   animation: krc-scrim-in 240ms ease both;
 }
 
+/* Admin dialogs: a small lift and fade, centred (not anchored to a trigger). */
+@keyframes krc-modal-in {
+  from {
+    transform: translateY(8px) scale(0.98);
+    opacity: 0;
+  }
+}
+.modal-in[open] {
+  animation: krc-modal-in 200ms var(--ease-out) both;
+}
+.modal-in[open]::backdrop {
+  animation: krc-scrim-in 200ms ease both;
+}
+
+/* Something being dragged in a reorderable list. */
+.dragging {
+  z-index: 10;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .modal-in[open],
+  .modal-in[open]::backdrop,
   .toast-in,
   .toast-out,
   .fade-in,

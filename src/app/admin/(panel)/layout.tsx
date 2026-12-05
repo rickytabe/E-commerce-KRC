@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { AdminFeedback } from "@/components/admin/feedback";
 import { requireAdminPage } from "@/lib/server/admin-auth";
 
 /** Every page in here requires an admin; the session check needs request cookies, so it streams behind Suspense. */
@@ -16,7 +17,9 @@ async function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="lg:grid lg:min-h-screen lg:grid-cols-[232px_1fr]">
       <AdminNav admin={admin} />
-      <main className="min-w-0 px-4 py-5 lg:px-8 lg:py-7">{children}</main>
+      <main className="min-w-0 px-4 py-5 lg:px-8 lg:py-7">
+        <AdminFeedback>{children}</AdminFeedback>
+      </main>
     </div>
   );
 }

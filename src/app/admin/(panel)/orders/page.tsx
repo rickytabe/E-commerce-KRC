@@ -1,5 +1,6 @@
-import Link from "next/link";
-import { Badge, btnSecondary, Card, EmptyRow, fmtDate, inputCls, orderStatusLabel, orderStatusTone, PageHeader, paymentLabel, td, TextLink, th } from "@/components/admin/ui";
+import { ClickableRow } from "@/components/admin/controls";
+import { ListFilters } from "@/components/admin/list-filters";
+import { Badge, Card, EmptyRow, fmtDate, orderStatusLabel, orderStatusTone, PageHeader, paymentLabel, td, TextLink, th } from "@/components/admin/ui";
 import { formatXAF } from "@/lib/catalog";
 import { listOrders } from "@/lib/server/admin-data";
 
@@ -13,23 +14,11 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader title="Orders" description={filtered ? `${rows.length} matching order${rows.length === 1 ? "" : "s"}` : "Newest first"} />
-      <form className="mb-4 flex flex-wrap items-end gap-2" role="search">
-        <input name="q" defaultValue={sp.q} placeholder="Order number, name or phone" aria-label="Search orders" className={`${inputCls} max-w-xs`} />
-        <select name="status" defaultValue={sp.status ?? ""} aria-label="Status" className={`${inputCls} w-auto`}>
-          <option value="">Any status</option>
-          {Object.entries(orderStatusLabel).map(([v, l]) => (
-            <option key={v} value={v}>
-              {l}
-            </option>
-          ))}
-        </select>
-        <button className={btnSecondary}>Filter</button>
-        {filtered && (
-          <Link href="/admin/orders" className="px-2 text-sm font-semibold text-blue hover:underline">
-            Clear
-          </Link>
-        )}
-      </form>
+      <ListFilters
+        values={sp}
+        search={{ placeholder: "Order number, name or phone", label: "Search orders" }}
+        selects={[{ name: "status", label: "Status", options: [{ value: "", label: "Any status" }, ...Object.entries(orderStatusLabel).map(([value, label]) => ({ value, label }))] }]}
+      />
       <Card>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px]">
@@ -48,7 +37,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 <EmptyRow cols={6}>{filtered ? "No orders match these filters." : "No orders yet. They'll appear here as soon as checkout goes live."}</EmptyRow>
               ) : (
                 rows.map((o) => (
-                  <tr key={o.id} className="hover:bg-surface/60">
+                  <ClickableRow key={o.id} href={`/admin/orders/${o.id}`}>
                     <td className={td}>
                       <TextLink href={`/admin/orders/${o.id}`}>{o.reference}</TextLink>
                       <p className="text-xs text-muted">{fmtDate(o.createdAt)}</p>
@@ -68,7 +57,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                         {o.items} item{o.items === 1 ? "" : "s"}
                       </p>
                     </td>
-                  </tr>
+                  </ClickableRow>
                 ))
               )}
             </tbody>

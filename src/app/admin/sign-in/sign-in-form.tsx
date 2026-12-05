@@ -47,7 +47,7 @@ export function SignInForm() {
       <div className="space-y-4 text-center">
         <h1 className="text-lg font-bold">No dashboard access</h1>
         <p className="text-sm text-ink-2">
-          You're signed in as <strong className="font-semibold text-ink">{session.data.user.email}</strong>, which isn't a staff account.
+          You&apos;re signed in as <strong className="font-semibold text-ink">{session.data.user.email}</strong>, which isn&apos;t a staff account.
           Staff accounts are created by a super admin.
         </p>
         <div className="flex justify-center gap-2">

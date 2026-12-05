@@ -1,5 +1,5 @@
-import { RegionEditor } from "@/components/admin/region-editor";
-import { Card, PageHeader } from "@/components/admin/ui";
+import { RegionsEditor } from "@/components/admin/region-editor";
+import { PageHeader } from "@/components/admin/ui";
 import { requireSuperPage } from "@/lib/server/admin-auth";
 import { listRegions } from "@/lib/server/admin-data";
 
@@ -10,14 +10,8 @@ export default async function DeliveryPage() {
   const regions = await listRegions();
   return (
     <>
-      <PageHeader title="Delivery" description="Fees and delivery times per region, as shown to customers at checkout. Changes go live straight away." />
-      <Card title={`${regions.length} regions`}>
-        <div className="divide-y divide-line">
-          {regions.map((r) => (
-            <RegionEditor key={`${r.name}-${r.city}-${r.days}-${r.fee}`} region={r} />
-          ))}
-        </div>
-      </Card>
+      <PageHeader title="Delivery" description="Fees and delivery times per region, as customers see them at checkout. Change what you need, then save once." />
+      <RegionsEditor regions={regions.map((r) => ({ name: r.name, city: r.city, days: r.days, fee: r.fee }))} />
     </>
   );
 }

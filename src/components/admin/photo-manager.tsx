@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ImagePlus, Star, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ImagePlus, Star, Trash2 } from "lucide-react";
 import { imgUrl } from "@/lib/catalog";
+import { SortableItem, SortableList } from "./sortable";
 
 export type Photo = { src: string; alt: string };
 
@@ -29,13 +30,21 @@ export function PhotoManager({ value, onChange, productName }: { value: Photo[];
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [over, setOver] = useState(false);
+  // Uploads finish one by one; keep the latest list so none overwrite each other.
+  const latest = useRef(value);
+  useEffect(() => {
+    latest.current = value;
+  }, [value]);
 
-  async function upload(files: FileList | null) {
-    if (!files?.length) return;
+  async function upload(files: FileList | File[] | null) {
+    const list = [...(files ?? [])].filter((f) => /^image\/(jpeg|png|webp)$/.test(f.type)).slice(0, 12 - value.length);
+    if (!list.length) {
+      if (files && [...files].length) setError("Only JPG, PNG or WebP photos can be added.");
+      return;
+    }
     setError(null);
-    const list = [...files].slice(0, 12 - value.length);
     setBusy(list.length);
-    const added: Photo[] = [];
     for (const file of list) {
       try {
         const body = new FormData();
@@ -43,70 +52,97 @@ export function PhotoManager({ value, onChange, productName }: { value: Photo[];
         const res = await fetch("/api/admin/uploads", { method: "POST", body });
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(json.error ?? "Upload failed.");
-        added.push({ src: json.key, alt: productName });
+        onChange([...latest.current, { src: json.key, alt: productName }]);
       } catch (e) {
         setError(`${file.name}: ${(e as Error).message}`);
       } finally {
         setBusy((n) => n - 1);
       }
     }
-    if (added.length) onChange([...value, ...added]);
     if (input.current) input.current.value = "";
   }
 
-  const move = (i: number, d: -1 | 1) => {
-    const next = [...value];
-    [next[i], next[i + d]] = [next[i + d], next[i]];
-    onChange(next);
-  };
+  const items = value.map((p) => ({ ...p, id: p.src }));
 
   return (
-    <div className="space-y-3">
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {value.map((p, i) => (
-          <li key={`${p.src}-${i}`} className="overflow-hidden rounded-md border border-line bg-white">
-            <div className="relative aspect-square bg-surface">
-              <Image src={imgUrl(p.src, 300)} alt={p.alt} fill sizes="200px" className="object-contain p-1" />
-              {i === 0 && <span className="absolute left-1.5 top-1.5 rounded bg-ink px-1.5 py-0.5 text-[11px] font-semibold text-white">Main photo</span>}
-            </div>
-            <div className="flex items-center justify-between border-t border-line px-1 py-1">
-              <div className="flex">
-                <IconBtn label="Move left" disabled={i === 0} onClick={() => move(i, -1)}>
-                  <ArrowLeft className="size-4" />
-                </IconBtn>
-                <IconBtn label="Move right" disabled={i === value.length - 1} onClick={() => move(i, 1)}>
-                  <ArrowRight className="size-4" />
-                </IconBtn>
-                {i > 0 && (
-                  <IconBtn label="Make main photo" onClick={() => onChange([p, ...value.filter((_, j) => j !== i)])}>
-                    <Star className="size-4" />
-                  </IconBtn>
-                )}
-              </div>
-              <IconBtn label="Remove photo" onClick={() => onChange(value.filter((_, j) => j !== i))}>
-                <Trash2 className="size-4 text-red" />
-              </IconBtn>
-            </div>
-          </li>
-        ))}
-        {value.length < 12 && (
-          <li>
-            <button
-              type="button"
-              onClick={() => input.current?.click()}
-              disabled={busy > 0}
-              className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-line bg-white text-sm font-semibold text-ink-2 hover:border-green hover:text-green disabled:opacity-60"
-            >
-              <ImagePlus className="size-6" aria-hidden />
-              {busy > 0 ? `Uploading ${busy}…` : "Add photos"}
-            </button>
-          </li>
-        )}
-      </ul>
+    <div
+      className={`space-y-3 rounded-md transition-colors ${over ? "bg-green-tint/50 outline-2 outline-dashed outline-green" : ""}`}
+      onDragOver={(e) => {
+        if (![...e.dataTransfer.types].includes("Files")) return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false);
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.files.length) return;
+        e.preventDefault();
+        setOver(false);
+        upload(e.dataTransfer.files);
+      }}
+    >
+      {value.length === 0 ? (
+        <button
+          type="button"
+          onClick={() => input.current?.click()}
+          disabled={busy > 0}
+          className="flex w-full flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-line bg-white px-4 py-10 text-center hover:border-green disabled:opacity-60"
+        >
+          <ImagePlus className="size-8 text-muted" aria-hidden />
+          <span className="text-sm font-semibold text-ink">{busy > 0 ? `Uploading ${busy}…` : "Add photos"}</span>
+          <span className="text-xs text-muted">Click to choose, or drag photos here from your computer</span>
+        </button>
+      ) : (
+        <SortableList
+          items={items}
+          layout="grid"
+          label={(p) => `photo ${items.indexOf(p) + 1}`}
+          onReorder={(next) => onChange(next.map(({ src, alt }) => ({ src, alt })))}
+          className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+          render={(p, i) => (
+            <SortableItem key={p.id} id={p.id} className="overflow-hidden rounded-md border border-line bg-white">
+              {(handle) => (
+                <>
+                  <div {...handle} ref={handle.ref} aria-label={`Photo ${i + 1}. Drag to reorder`} className="relative aspect-square cursor-grab touch-none bg-surface active:cursor-grabbing">
+                    <Image src={imgUrl(p.src, 300)} alt="" fill sizes="200px" className="pointer-events-none object-contain p-1" />
+                    {i === 0 && <span className="absolute left-1.5 top-1.5 rounded bg-ink px-1.5 py-0.5 text-[11px] font-semibold text-white">Main photo</span>}
+                  </div>
+                  <div className="flex items-center justify-between border-t border-line px-1 py-1">
+                    {i > 0 ? (
+                      <IconBtn label="Make main photo" onClick={() => onChange([value[i], ...value.filter((_, j) => j !== i)])}>
+                        <Star className="size-4" />
+                      </IconBtn>
+                    ) : (
+                      <span className="px-2 text-[11px] text-muted">Shown first</span>
+                    )}
+                    <IconBtn label={`Remove photo ${i + 1}`} onClick={() => onChange(value.filter((_, j) => j !== i))}>
+                      <Trash2 className="size-4 text-red" />
+                    </IconBtn>
+                  </div>
+                </>
+              )}
+            </SortableItem>
+          )}
+        />
+      )}
+      {value.length > 0 && value.length < 12 && (
+        <button
+          type="button"
+          onClick={() => input.current?.click()}
+          disabled={busy > 0}
+          className="press inline-flex h-9 items-center gap-1.5 rounded-md border border-dashed border-line px-3 text-sm font-semibold text-ink-2 hover:border-green hover:text-green disabled:opacity-60"
+        >
+          <ImagePlus className="size-4" aria-hidden />
+          {busy > 0 ? `Uploading ${busy}…` : "Add more photos"}
+        </button>
+      )}
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => upload(e.target.files)} />
-      <p className="text-xs text-muted">JPG, PNG or WebP. Up to 12 photos; the first one shows in listings and link previews. Photos on a white background look best.</p>
+      <p className="text-xs text-muted">
+        Up to 12 photos (JPG, PNG or WebP). Drag photos to change their order; the first is shown in listings. Photos on a white background look best.
+      </p>
       {error && (
-        <p role="alert" className="text-sm text-red">
+        <p role="alert" className="text-sm font-semibold text-red">
           {error}
         </p>
       )}
@@ -114,9 +150,9 @@ export function PhotoManager({ value, onChange, productName }: { value: Photo[];
   );
 }
 
-function IconBtn({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
+function IconBtn({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} title={label} className="grid size-8 place-items-center rounded text-ink-2 hover:bg-surface disabled:opacity-30">
+    <button type="button" onClick={onClick} aria-label={label} title={label} className="grid size-8 place-items-center rounded text-ink-2 hover:bg-surface">
       {children}
     </button>
   );

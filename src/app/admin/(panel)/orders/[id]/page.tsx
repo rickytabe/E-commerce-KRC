@@ -71,10 +71,18 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           </div>
         </Card>
         <div className="space-y-5">
-          <Card title="Status">
-            <div className="space-y-3 p-4">
-              <OrderStatusControl id={o.id} status={o.status} canRefund={admin?.level === "super"} />
-              <dl className="space-y-1 text-sm">
+          <Card title="Progress">
+            <div className="space-y-4 p-4">
+              <OrderStatusControl
+                id={o.id}
+                reference={o.reference}
+                status={o.status}
+                canRefund={admin?.level === "super"}
+                createdAt={o.createdAt.toISOString()}
+                paidAt={o.paidAt ? o.paidAt.toISOString() : null}
+                updatedAt={o.updatedAt.toISOString()}
+              />
+              <dl className="space-y-1 border-t border-line pt-3 text-sm">
                 <div className="flex justify-between gap-3">
                   <dt className="text-ink-2">Payment</dt>
                   <dd className="font-semibold">{paymentLabel[o.paymentMethod]}</dd>

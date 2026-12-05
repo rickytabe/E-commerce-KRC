@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { authClient } from "@/lib/auth/client";
+import { useToast } from "./feedback";
 import { btnPrimary, Field, inputCls } from "./ui";
 
 export function ChangePasswordForm() {
+  const toast = useToast();
   const [pending, setPending] = useState(false);
   const [msg, setMsg] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
 
@@ -25,7 +27,8 @@ export function ChangePasswordForm() {
         return;
       }
       form.reset();
-      setMsg({ tone: "ok", text: "Password changed. Other devices have been signed out." });
+      setMsg(null);
+      toast("Password changed. Other devices have been signed out.");
     } catch {
       setMsg({ tone: "error", text: "Couldn't reach the sign-in service. Try again." });
     } finally {

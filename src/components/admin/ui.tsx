@@ -5,6 +5,8 @@ import Link from "next/link";
 
 export const inputCls =
   "h-10 w-full rounded-md border border-line bg-white px-3 text-sm text-ink placeholder:text-muted focus:border-green focus:outline-none focus-visible:ring-2 focus-visible:ring-green/25";
+/** The same box sized to its content (for dropdowns in a row). */
+export const inputAuto = inputCls.replace("w-full", "w-auto");
 export const textareaCls =
   "w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-green focus:outline-none focus-visible:ring-2 focus-visible:ring-green/25";
 export const btnPrimary =
@@ -52,14 +54,48 @@ export function Badge({ tone = "neutral", children }: { tone?: keyof typeof tone
   return <span className={`inline-flex h-6 items-center rounded px-2 text-xs font-semibold ${tones[tone]}`}>{children}</span>;
 }
 
-export function Field({ label, hint, htmlFor, children, className = "" }: { label: string; hint?: string; htmlFor?: string; children: React.ReactNode; className?: string }) {
+export function Field({
+  label,
+  hint,
+  htmlFor,
+  children,
+  className = "",
+  required,
+  error,
+  optional,
+  hideLabel,
+}: {
+  label: string;
+  hint?: React.ReactNode;
+  htmlFor?: string;
+  children: React.ReactNode;
+  className?: string;
+  required?: boolean;
+  optional?: boolean;
+  error?: string;
+  /** The label is still read out, just not shown (when a heading already says it). */
+  hideLabel?: boolean;
+}) {
   return (
-    <div className={`space-y-1 ${className}`}>
-      <label htmlFor={htmlFor} className="block text-sm font-semibold">
+    <div className={`space-y-1 ${className}`} data-error={error ? "true" : undefined}>
+      <label htmlFor={htmlFor} className={hideLabel ? "sr-only" : "flex items-baseline gap-1 text-sm font-semibold"}>
         {label}
+        {required && (
+          <span className="text-red" aria-hidden>
+            *
+          </span>
+        )}
+        {required && <span className="sr-only">(required)</span>}
+        {optional && <span className="text-xs font-normal text-muted">(optional)</span>}
       </label>
       {children}
-      {hint && <p className="text-xs text-muted">{hint}</p>}
+      {error ? (
+        <p id={htmlFor ? `${htmlFor}-error` : undefined} className="flex items-center gap-1 text-xs font-semibold text-red">
+          {error}
+        </p>
+      ) : (
+        hint && <p className="text-xs text-muted">{hint}</p>
+      )}
     </div>
   );
 }

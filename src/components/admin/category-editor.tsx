@@ -1,210 +1,248 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  startTransition,
-  useActionState,
-  useEffect,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
-import { deleteCategory, saveCategory } from "@/app/admin/(panel)/actions";
+import { useState, useTransition } from "react";
+import { ChevronRight, ImagePlus, Pencil, Plus } from "lucide-react";
+import { deleteCategory, reorderCategories, saveCategory } from "@/app/admin/(panel)/actions";
 import { imgUrl } from "@/lib/catalog";
-import { btnDanger, btnPrimary, btnSecondary, inputCls } from "./ui";
+import { Modal, safely, useConfirm, useToast } from "./feedback";
+import { DragHandle, SortableItem, SortableList } from "./sortable";
+import { btnDanger, btnPrimary, btnSecondary, Card, Field, inputCls } from "./ui";
 
-type Cat = {
-  id: string;
-  name: string;
-  image: string;
-  position: number;
-  productCount: number;
-};
+export type Cat = { id: string; name: string; image: string; position: number; productCount: number };
 
-/** One category: a row of fields that saves on its own. Pass no `cat` for the "add" row. */
-export function CategoryEditor({
-  cat,
-  nextPosition = 0,
-  canDelete = false,
-}: {
-  cat?: Cat;
-  nextPosition?: number;
-  canDelete?: boolean;
-}) {
+/** Categories as a list: drag to change the shop order, click one to edit it. */
+export function CategoriesManager({ cats, canDelete }: { cats: Cat[]; canDelete: boolean }) {
   const router = useRouter();
-  const [state, action, pending] = useActionState(saveCategory, undefined);
+  const toast = useToast();
+  const [items, setItems] = useState(cats);
+  const [editing, setEditing] = useState<Cat | "new" | null>(null);
+  const [, start] = useTransition();
+  const [lastCats, setLastCats] = useState(cats);
+  if (lastCats !== cats) {
+    setLastCats(cats);
+    setItems(cats);
+  }
+
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-ink-2">Drag the handles to change the order categories appear in on the homepage and in the shop menu.</p>
+        <button type="button" className={btnPrimary} onClick={() => setEditing("new")}>
+          <Plus className="size-4" aria-hidden /> Add category
+        </button>
+      </div>
+      <Card>
+        {items.length === 0 ? (
+          <p className="px-4 py-10 text-center text-sm text-muted">No categories yet. Add the first one.</p>
+        ) : (
+          <SortableList
+            items={items}
+            as="ol"
+            label={(c) => c.name}
+            className="divide-y divide-line"
+            onReorder={(next) => {
+              const before = items;
+              setItems(next);
+              start(async () => {
+                const res = await safely(() => reorderCategories(next.map((c) => c.id)));
+                if (res?.error) {
+                  setItems(before);
+                  toast(res.error, { tone: "error" });
+                } else {
+                  toast("New order saved. The shop shows it now.");
+                  router.refresh();
+                }
+              });
+            }}
+            render={(c, i) => (
+              <SortableItem key={c.id} id={c.id} className="bg-white">
+                {(handle) => (
+                  <div className="flex items-center gap-3 px-3 py-2.5">
+                    <DragHandle {...handle} label={`Move ${c.name}`} />
+                    <span className="tabular w-5 text-right text-sm text-muted">{i + 1}</span>
+                    <button type="button" onClick={() => setEditing(c)} className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left">
+                      <span className="relative size-12 shrink-0 overflow-hidden rounded-md border border-line bg-surface">
+                        {c.image && <Image src={imgUrl(c.image, 96)} alt="" fill sizes="48px" className="object-cover" />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold hover:text-blue">{c.name}</span>
+                        <span className="block text-xs text-muted">
+                          {c.productCount} product{c.productCount === 1 ? "" : "s"}
+                        </span>
+                      </span>
+                    </button>
+                    <Link href={`/admin/products?category=${c.id}`} className="hidden h-8 items-center gap-0.5 rounded px-2 text-sm font-semibold text-blue hover:bg-blue-tint sm:inline-flex">
+                      Products <ChevronRight className="size-4" aria-hidden />
+                    </Link>
+                    <button type="button" onClick={() => setEditing(c)} className={`${btnSecondary} h-8 px-3`}>
+                      <Pencil className="size-3.5" aria-hidden /> Edit
+                    </button>
+                  </div>
+                )}
+              </SortableItem>
+            )}
+          />
+        )}
+      </Card>
+      {editing && <CategoryDialog cat={editing === "new" ? undefined : editing} canDelete={canDelete} onClose={() => setEditing(null)} />}
+    </>
+  );
+}
+
+function CategoryDialog({ cat, canDelete, onClose }: { cat?: Cat; canDelete: boolean; onClose: () => void }) {
+  const router = useRouter();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [name, setName] = useState(cat?.name ?? "");
   const [image, setImage] = useState(cat?.image ?? "");
   const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [deleting, startDelete] = useTransition();
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const formRef = useRef<HTMLFormElement>(null);
-  const isNew = !cat;
+  const [errors, setErrors] = useState<{ name?: string; image?: string; form?: string }>({});
+  const [pending, start] = useTransition();
+  const dirty = name !== (cat?.name ?? "") || image !== (cat?.image ?? "");
 
-  useEffect(() => {
-    if (!state?.ok) return;
-    if (isNew) {
-      formRef.current?.reset();
-      setImage("");
-    }
-    router.refresh();
-  }, [state, isNew, router]);
+  const close = async () => {
+    if (dirty && !(await confirm({ title: "Discard your changes?", body: "What you changed in this category hasn't been saved.", confirm: "Discard", cancel: "Keep editing", danger: true }))) return;
+    onClose();
+  };
 
   async function upload(file: File) {
     setUploading(true);
-    setUploadError(null);
+    setErrors((e) => ({ ...e, image: undefined }));
     try {
       const body = new FormData();
       body.append("file", file);
       const res = await fetch("/api/admin/uploads", { method: "POST", body });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? "Upload failed.");
       setImage(json.key);
     } catch (e) {
-      setUploadError(e instanceof Error ? e.message : "Upload failed.");
+      setErrors((x) => ({ ...x, image: e instanceof Error ? e.message : "Upload failed." }));
     } finally {
       setUploading(false);
     }
   }
 
-  const error = state?.error ?? uploadError ?? deleteError;
-  const fieldId = (f: string) => `${cat?.id ?? "new"}-${f}`;
+  const save = () => {
+    const found: typeof errors = {};
+    if (!name.trim()) found.name = "Give the category a name.";
+    if (!image) found.image = "Add a photo for the category.";
+    setErrors(found);
+    if (Object.keys(found).length) return;
+    start(async () => {
+      const fd = new FormData();
+      fd.set("original", cat?.id ?? "");
+      fd.set("name", name.trim());
+      fd.set("image", image);
+      const res = await safely(() => saveCategory(undefined, fd));
+      if (res?.error) {
+        setErrors("fields" in res && res.fields ? { name: res.fields.name, image: res.fields.image } : { form: res.error });
+        return;
+      }
+      toast(cat ? `“${name.trim()}” saved.` : `“${name.trim()}” added at the end of the list.`);
+      router.refresh();
+      onClose();
+    });
+  };
+
+  const remove = async () => {
+    if (!cat) return;
+    const ok = await confirm({ title: `Delete “${cat.name}”?`, body: "It will disappear from the homepage and shop menu. This can't be undone.", confirm: "Delete category", danger: true });
+    if (!ok) return;
+    start(async () => {
+      const res = await safely(() => deleteCategory(cat.id));
+      if (res?.error) return setErrors({ form: res.error });
+      toast(`“${cat.name}” deleted.`);
+      router.refresh();
+      onClose();
+    });
+  };
 
   return (
-    <form
-      ref={formRef}
-      onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        startTransition(() => action(data));
-      }}
-      className="grid gap-3 px-4 py-4 sm:grid-cols-[64px_1fr] sm:items-start"
-      noValidate
-    >
-      <div className="relative size-16 overflow-hidden rounded-md border border-line bg-surface">
-        {image && (
-          <Image
-            src={imgUrl(image, 128)}
-            alt=""
-            fill
-            sizes="64px"
-            className="object-cover"
+    <Modal title={cat ? `Edit ${cat.name}` : "Add a category"} onClose={close}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+        noValidate
+        className="space-y-4 px-5 pb-5"
+      >
+        <Field label="Name" htmlFor="cat-name" required error={errors.name} hint="As shown in the shop, e.g. Smartwatches.">
+          <input
+            id="cat-name"
+            value={name}
+            data-autofocus
+            maxLength={60}
+            onChange={(e) => {
+              setName(e.target.value);
+              setErrors((x) => ({ ...x, name: undefined }));
+            }}
+            aria-invalid={Boolean(errors.name)}
+            className={inputCls + (errors.name ? " border-red" : "")}
           />
-        )}
-      </div>
-      <div className="space-y-3">
-        <input type="hidden" name="original" value={cat?.id ?? ""} />
-        <input type="hidden" name="image" value={image} />
-        <div className="grid gap-3 md:grid-cols-[1fr_1fr_88px]">
-          <div className="space-y-1">
-            <label
-              htmlFor={fieldId("name")}
-              className="block text-xs font-semibold text-ink-2"
-            >
-              Name
-            </label>
-            <input
-              id={fieldId("name")}
-              name="name"
-              defaultValue={cat?.name}
-              required
-              className={inputCls}
-              placeholder="e.g. Smartwatches"
-            />
-          </div>
-          <div className="space-y-1">
-            <label
-              htmlFor={fieldId("id")}
-              className="block text-xs font-semibold text-ink-2"
-            >
-              Code (in the web address)
-            </label>
-            <input
-              id={fieldId("id")}
-              name="id"
-              defaultValue={cat?.id}
-              className={`${inputCls} font-mono`}
-              placeholder={isNew ? "made from the name" : undefined}
-            />
-          </div>
-          <div className="space-y-1">
-            <label
-              htmlFor={fieldId("position")}
-              className="block text-xs font-semibold text-ink-2"
-            >
-              Order
-            </label>
-            <input
-              id={fieldId("position")}
-              name="position"
-              type="number"
-              inputMode="numeric"
-              defaultValue={cat?.position ?? nextPosition}
-              className={`${inputCls} tabular`}
-            />
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className={`${btnSecondary} cursor-pointer`}>
-            {uploading ? "Uploading…" : image ? "Change photo" : "Upload photo"}
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              disabled={uploading}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) upload(f);
-                e.target.value = "";
-              }}
-            />
-          </label>
-          <button disabled={pending || uploading} className={btnPrimary}>
-            {pending ? "Saving…" : isNew ? "Add category" : "Save"}
-          </button>
-          {cat && (
-            <>
-              <span className="text-xs text-muted">
-                {cat.productCount} product{cat.productCount === 1 ? "" : "s"}
-              </span>
-              {canDelete && (
-                <button
-                  type="button"
-                  disabled={deleting}
-                  className={`${btnDanger} ml-auto`}
-                  onClick={() => {
-                    if (cat.productCount > 0) {
-                      setDeleteError(
-                        `Move or delete its ${cat.productCount} product${cat.productCount === 1 ? "" : "s"} first.`,
-                      );
-                      return;
-                    }
-                    if (!confirm(`Delete the category "${cat.name}"?`)) return;
-                    startDelete(async () => {
-                      const res = await deleteCategory(cat.id);
-                      if (res?.error) setDeleteError(res.error);
-                      else router.refresh();
-                    });
-                  }}
-                >
-                  Delete
-                </button>
-              )}
-            </>
-          )}
-          {state?.ok && !isNew && !pending && (
-            <span role="status" className="text-sm font-semibold text-green">
-              Saved
+        </Field>
+        <Field label="Photo" required error={errors.image} hint="Square photos look best. Shown on the homepage.">
+          <div className="flex items-center gap-4">
+            <span className={`relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-lg border bg-surface ${errors.image ? "border-red" : "border-line"}`}>
+              {image ? <Image src={imgUrl(image, 160)} alt="" fill sizes="80px" className="object-cover" /> : <ImagePlus className="size-6 text-muted" aria-hidden />}
             </span>
-          )}
-        </div>
-        {error && (
+            <label className={`${btnSecondary} cursor-pointer has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-blue`}>
+              {uploading ? "Uploading…" : image ? "Change photo" : "Choose a photo"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                disabled={uploading}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) upload(f);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          </div>
+        </Field>
+
+        {errors.form && (
           <p role="alert" className="text-sm font-semibold text-red">
-            {error}
+            {errors.form}
           </p>
         )}
-      </div>
-    </form>
+
+        {cat && canDelete && (
+          <div className="rounded-md border border-line bg-surface/60 p-3">
+            {cat.productCount > 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm text-ink-2">
+                  To delete this category, first move its {cat.productCount} product{cat.productCount === 1 ? "" : "s"} to another category.
+                </p>
+                <Link href={`/admin/products?category=${cat.id}`} className="text-sm font-semibold text-blue hover:underline">
+                  See {cat.productCount === 1 ? "it" : `its ${cat.productCount} products`}
+                </Link>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm text-ink-2">This category has no products, so it can be deleted.</p>
+                <button type="button" disabled={pending} onClick={remove} className={`${btnDanger} h-9`}>
+                  Delete category
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="flex justify-end gap-2 pt-1">
+          <button type="button" className={btnSecondary} onClick={close}>
+            Cancel
+          </button>
+          <button type="submit" disabled={pending || uploading || (Boolean(cat) && !dirty)} className={btnPrimary}>
+            {pending ? "Saving…" : cat ? "Save" : "Add category"}
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ExternalLink, KeyRound, LayoutDashboard, LogOut, Menu, Package, ShoppingBag, Tags, Truck, Users, X } from "lucide-react";
 import { authClient } from "@/lib/auth/client";
 
@@ -20,7 +20,12 @@ export function AdminNav({ admin }: { admin: { name: string; email: string; leve
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [path]);
+  // Close the mobile menu after moving to another page.
+  const [lastPath, setLastPath] = useState(path);
+  if (lastPath !== path) {
+    setLastPath(path);
+    setOpen(false);
+  }
 
   const nav = (
     <nav aria-label="Admin" className="flex flex-col gap-0.5 p-3">

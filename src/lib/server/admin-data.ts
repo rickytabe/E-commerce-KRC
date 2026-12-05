@@ -59,7 +59,17 @@ export async function getOverview() {
   };
 }
 
-export async function listAdminProducts(f: { q?: string; category?: string; status?: string }) {
+const productSorts = {
+  shop: [asc(products.position), asc(products.name)],
+  name: [asc(products.name)],
+  "price-asc": [asc(products.price), asc(products.name)],
+  "price-desc": [desc(products.price), asc(products.name)],
+  stock: [asc(products.stock), asc(products.name)],
+  newest: [desc(products.addedAt), asc(products.name)],
+} as const;
+export type ProductSort = keyof typeof productSorts;
+
+export async function listAdminProducts(f: { q?: string; category?: string; status?: string; brand?: string; sort?: string }) {
   await connection();
   const where = [];
   if (f.q) {
@@ -67,6 +77,7 @@ export async function listAdminProducts(f: { q?: string; category?: string; stat
     where.push(or(ilike(products.name, like), ilike(products.brand, like), ilike(products.slug, like)));
   }
   if (f.category) where.push(eq(products.categoryId, f.category));
+  if (f.brand) where.push(eq(products.brand, f.brand));
   if (f.status === "active") where.push(eq(products.active, true));
   if (f.status === "hidden") where.push(eq(products.active, false));
   if (f.status === "low") where.push(and(eq(products.active, true), lte(products.stock, LOW_STOCK)));
@@ -87,9 +98,47 @@ export async function listAdminProducts(f: { q?: string; category?: string; stat
     })
     .from(products)
     .where(where.length ? and(...where) : undefined)
-    .orderBy(asc(products.position), asc(products.name));
+    .orderBy(...(productSorts[f.sort as ProductSort] ?? productSorts.shop));
   return rows;
 }
+
+export async function listBrands() {
+  await connection();
+  const rows = await db.select({ brand: products.brand, n: count() }).from(products).groupBy(products.brand).orderBy(desc(count()), asc(products.brand));
+  return rows.map((r) => r.brand);
+}
+
+/** Suggestions for the product form, taken from what's already in the shop. */
+export async function getProductFormHints() {
+  await connection();
+  const [specRows, optionRows, colorRows] = await Promise.all([
+    db.execute<{ category_id: string; k: string; n: number }>(
+      sql`select p.category_id, s->>0 as k, count(*)::int as n from products p, jsonb_array_elements(p.specs) s group by 1, 2 order by 3 desc, 2`,
+    ),
+    db.execute<{ k: string; v: string }>(
+      sql`select o->>'name' as k, v->>'label' as v from products p, jsonb_array_elements(coalesce(p.options, '[]'::jsonb)) o, jsonb_array_elements(o->'values') v group by 1, 2 order by 1, 2`,
+    ),
+    db.execute<{ name: string; hex: string }>(
+      sql`select distinct on (lower(c->>'name')) c->>'name' as name, c->>'hex' as hex from products p, jsonb_array_elements(coalesce(p.colors, '[]'::jsonb)) c order by lower(c->>'name')`,
+    ),
+  ]);
+  const specsByCategory: Record<string, string[]> = {};
+  const specTotals = new Map<string, number>();
+  for (const r of specRows.rows) {
+    (specsByCategory[r.category_id] ??= []).push(r.k);
+    specTotals.set(r.k, (specTotals.get(r.k) ?? 0) + r.n);
+  }
+  const optionValues: Record<string, string[]> = {};
+  for (const r of optionRows.rows) (optionValues[r.k] ??= []).push(r.v);
+  return {
+    brands: await listBrands(),
+    specsByCategory,
+    specNames: [...specTotals.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k),
+    optionValues,
+    colors: colorRows.rows,
+  };
+}
+export type ProductFormHints = Awaited<ReturnType<typeof getProductFormHints>>;
 
 export async function getAdminProduct(id: string) {
   await connection();

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AlertTriangle, Banknote, Package, ShoppingBag } from "lucide-react";
 import { Badge, Card, EmptyRow, fmtDate, orderStatusLabel, orderStatusTone, PageHeader, td, TextLink, th } from "@/components/admin/ui";
 import { formatXAF } from "@/lib/catalog";
+import { ClickableRow } from "@/components/admin/controls";
 import { TrafficPanel } from "@/components/admin/traffic-panel";
 import { getOverview, LOW_STOCK } from "@/lib/server/admin-data";
 import { getCatalog } from "@/lib/server/catalog";
@@ -75,10 +76,10 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
               </thead>
               <tbody className="divide-y divide-line">
                 {o.recent.length === 0 ? (
-                  <EmptyRow cols={4}>No orders yet. They'll appear here as soon as checkout goes live.</EmptyRow>
+                  <EmptyRow cols={4}>No orders yet. They&apos;ll appear here as soon as checkout goes live.</EmptyRow>
                 ) : (
                   o.recent.map((r) => (
-                    <tr key={r.id} className="hover:bg-surface/60">
+                    <ClickableRow key={r.id} href={`/admin/orders/${r.id}`}>
                       <td className={td}>
                         <TextLink href={`/admin/orders/${r.id}`}>{r.reference}</TextLink>
                         <p className="text-xs text-muted">{fmtDate(r.createdAt)}</p>
@@ -88,7 +89,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
                         <Badge tone={orderStatusTone[r.status]}>{orderStatusLabel[r.status]}</Badge>
                       </td>
                       <td className={`${td} tabular text-right font-semibold`}>{formatXAF(r.total)}</td>
-                    </tr>
+                    </ClickableRow>
                   ))
                 )}
               </tbody>
