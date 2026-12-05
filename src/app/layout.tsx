@@ -1,11 +1,6 @@
 import type { Metadata } from "next";
 import { Archivo } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
-import { CatalogProvider } from "@/components/store/catalog-context";
-import { SiteFooter } from "@/components/store/site-footer";
-import { SiteHeader } from "@/components/store/site-header";
-import { StoreProvider } from "@/components/store/store-context";
-import { getCatalog } from "@/lib/server/catalog";
 import "./globals.css";
 
 const sans = Archivo({
@@ -32,18 +27,11 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const catalog = await getCatalog();
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <CatalogProvider catalog={catalog}>
-        <StoreProvider>
-          <SiteHeader />
-          <main className="flex-1">{children}</main>
-          <SiteFooter />
-        </StoreProvider>
-        </CatalogProvider>
+        {children}
         <Analytics />
       </body>
     </html>

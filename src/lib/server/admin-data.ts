@@ -1,0 +1,155 @@
+import "server-only";
+import { and, asc, count, desc, eq, ilike, inArray, lte, or, sql, sum } from "drizzle-orm";
+import { categories, deliveryRegions, orderItems, orders, productImages, products, wholesaleTiers } from "@/db/schema";
+import { connection } from "next/server";
+import { db } from "./db";
+
+/* Admin reads go straight to the database (no shop cache): admins must see
+   hidden products and their own edits immediately. Each read starts with
+   connection() so it runs per request and is never prerendered at build. */
+
+export const LOW_STOCK = 5;
+
+export async function getOverview() {
+  await connection();
+  const [p] = await db
+    .select({
+      active: sql<number>`count(*) filter (where ${products.active})::int`,
+      hidden: sql<number>`count(*) filter (where not ${products.active})::int`,
+      outOfStock: sql<number>`count(*) filter (where ${products.active} and ${products.stock} = 0)::int`,
+      lowStock: sql<number>`count(*) filter (where ${products.active} and ${products.stock} between 1 and ${LOW_STOCK})::int`,
+      stockValue: sql<number>`coalesce(sum(${products.price} * ${products.stock}) filter (where ${products.active}), 0)::bigint`,
+    })
+    .from(products);
+
+  const byStatus = await db.select({ status: orders.status, n: count() }).from(orders).groupBy(orders.status);
+  const paidStatuses = ["paid", "packed", "shipped", "delivered"] as const;
+  const [rev] = await db
+    .select({
+      total: sql<number>`coalesce(${sum(orders.total)}, 0)::bigint`,
+      last30: sql<number>`coalesce(sum(${orders.total}) filter (where ${orders.paidAt} > now() - interval '30 days'), 0)::bigint`,
+      count30: sql<number>`count(*) filter (where ${orders.paidAt} > now() - interval '30 days')::int`,
+    })
+    .from(orders)
+    .where(inArray(orders.status, [...paidStatuses]));
+
+  const recent = await db
+    .select({ id: orders.id, reference: orders.reference, customerName: orders.customerName, total: orders.total, status: orders.status, createdAt: orders.createdAt })
+    .from(orders)
+    .orderBy(desc(orders.createdAt))
+    .limit(8);
+
+  const lowStock = await db
+    .select({ id: products.id, name: products.name, stock: products.stock })
+    .from(products)
+    .where(and(eq(products.active, true), lte(products.stock, LOW_STOCK)))
+    .orderBy(asc(products.stock), asc(products.name))
+    .limit(8);
+
+  return {
+    products: { ...p, stockValue: Number(p.stockValue) },
+    orders: Object.fromEntries(byStatus.map((r) => [r.status, r.n])) as Record<string, number>,
+    revenue: { total: Number(rev.total), last30: Number(rev.last30), count30: rev.count30 },
+    recent,
+    lowStock,
+  };
+}
+
+export async function listAdminProducts(f: { q?: string; category?: string; status?: string }) {
+  await connection();
+  const where = [];
+  if (f.q) {
+    const like = `%${f.q}%`;
+    where.push(or(ilike(products.name, like), ilike(products.brand, like), ilike(products.slug, like)));
+  }
+  if (f.category) where.push(eq(products.categoryId, f.category));
+  if (f.status === "active") where.push(eq(products.active, true));
+  if (f.status === "hidden") where.push(eq(products.active, false));
+  if (f.status === "low") where.push(and(eq(products.active, true), lte(products.stock, LOW_STOCK)));
+
+  const rows = await db
+    .select({
+      id: products.id,
+      slug: products.slug,
+      name: products.name,
+      brand: products.brand,
+      categoryId: products.categoryId,
+      price: products.price,
+      was: products.was,
+      stock: products.stock,
+      active: products.active,
+      condition: products.condition,
+      image: sql<string | null>`(select ${productImages.src} from ${productImages} where ${productImages.productId} = ${products.id} order by ${productImages.position} limit 1)`,
+    })
+    .from(products)
+    .where(where.length ? and(...where) : undefined)
+    .orderBy(asc(products.position), asc(products.name));
+  return rows;
+}
+
+export async function getAdminProduct(id: string) {
+  await connection();
+  const [p] = await db.select().from(products).where(eq(products.id, id));
+  if (!p) return null;
+  const [images, tiers, used] = await Promise.all([
+    db.select().from(productImages).where(eq(productImages.productId, id)).orderBy(asc(productImages.position)),
+    db.select().from(wholesaleTiers).where(eq(wholesaleTiers.productId, id)).orderBy(asc(wholesaleTiers.minQty)),
+    db.select({ n: count() }).from(orderItems).where(eq(orderItems.productId, id)),
+  ]);
+  return { ...p, images, tiers, orderCount: used[0].n };
+}
+
+export async function listCategories() {
+  await connection();
+  return db
+    .select({
+      id: categories.id,
+      name: categories.name,
+      image: categories.image,
+      position: categories.position,
+      productCount: sql<number>`(select count(*) from ${products} where ${products.categoryId} = ${categories.id})::int`,
+    })
+    .from(categories)
+    .orderBy(asc(categories.position));
+}
+
+export async function listRegions() {
+  await connection();
+  return db.select().from(deliveryRegions).orderBy(asc(deliveryRegions.position));
+}
+
+export async function listOrders(f: { status?: string; q?: string }) {
+  await connection();
+  const where = [];
+  if (f.status) where.push(eq(orders.status, f.status as (typeof orders.status.enumValues)[number]));
+  if (f.q) {
+    const like = `%${f.q}%`;
+    where.push(or(ilike(orders.reference, like), ilike(orders.customerName, like), ilike(orders.phone, like)));
+  }
+  return db
+    .select({
+      id: orders.id,
+      reference: orders.reference,
+      customerName: orders.customerName,
+      phone: orders.phone,
+      region: orders.region,
+      total: orders.total,
+      status: orders.status,
+      paymentMethod: orders.paymentMethod,
+      createdAt: orders.createdAt,
+      items: sql<number>`(select coalesce(sum(${orderItems.qty}), 0) from ${orderItems} where ${orderItems.orderId} = ${orders.id})::int`,
+    })
+    .from(orders)
+    .where(where.length ? and(...where) : undefined)
+    .orderBy(desc(orders.createdAt))
+    .limit(200);
+}
+
+export async function getOrder(id: string) {
+  await connection();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const [o] = await db.select().from(orders).where(eq(orders.id, id));
+  if (!o) return null;
+  const items = await db.select().from(orderItems).where(eq(orderItems.orderId, id)).orderBy(asc(orderItems.id));
+  return { ...o, items };
+}

@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { ShopFrame } from "@/components/store/shop-frame";
 
 export default function NotFound() {
   return (
+    <ShopFrame>
     <div className="mx-auto max-w-[1440px] px-4 py-10 lg:px-6">
       <div className="rounded-lg border border-line bg-white px-6 py-16 text-center">
         <p className="text-sm font-semibold text-muted">404</p>
@@ -17,5 +19,6 @@ export default function NotFound() {
         </div>
       </div>
     </div>
+    </ShopFrame>
   );
 }

@@ -17,6 +17,7 @@
     "@aws-sdk/s3-presigned-post": "^3.1185.0",
     "@aws-sdk/s3-request-presigner": "^3.1185.0",
     "@neon/ai-sdk-provider": "^1.8.0",
+    "@neon/auth": "^0.8.2",
     "@neon/config": "^1.14.17",
     "@neon/env": "^2.1.20",
     "@vercel/analytics": "^2.0.1",
@@ -30,7 +31,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
-    "sharp": "^0.35.6"
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
