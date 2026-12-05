@@ -18,7 +18,9 @@ export async function getOverview() {
   await connection();
   const paidStatuses = ["paid", "packed", "shipped", "delivered"] as const;
   // Paid sales per day in shop time (Cameroon), last 30 days including today.
-  const dayExpr = sql<string>`to_char((${orders.paidAt} at time zone ${SHOP_TZ})::date, 'YYYY-MM-DD')`;
+  // The zone is a fixed constant written into the SQL: as a bound parameter it would
+  // appear twice ($1, $6) and Postgres wouldn't match the SELECT to the GROUP BY.
+  const dayExpr = sql<string>`to_char((${orders.paidAt} at time zone ${sql.raw(`'${SHOP_TZ}'`)})::date, 'YYYY-MM-DD')`;
   // Independent reads, so they go to the database together.
   const [[p], byStatus, [rev], daily, recent, lowStock] = await Promise.all([
     db
