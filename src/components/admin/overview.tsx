@@ -71,7 +71,7 @@ export function MoneyStrip({ o }: { o: O }) {
           <p className="font-semibold text-amber">{plural(pr.missing, "item")} sold without a cost price, not counted</p>
         ) : s.missingCost > 0 ? (
           <p>
-            <Link href="/admin/products?sort=name" className="font-semibold text-blue hover:underline">
+            <Link href="/admin/products?status=no-cost" className="font-semibold text-blue hover:underline">
               Add cost prices
             </Link>{" "}
             <span className="text-muted">to {plural(s.missingCost, "product")}</span>

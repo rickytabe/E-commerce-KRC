@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, ilike, inArray, lte, or, sql, sum } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, lte, or, sql, sum } from "drizzle-orm";
 import { categories, deliveryRegions, orderItems, orders, productImages, products, wholesaleTiers } from "@/db/schema";
 import { connection } from "next/server";
 import { db } from "./db";
@@ -132,6 +132,8 @@ const productSorts = {
   "price-asc": [asc(products.price), asc(products.name)],
   "price-desc": [desc(products.price), asc(products.name)],
   stock: [asc(products.stock), asc(products.name)],
+  // Thinnest profit first; products without a cost price go last.
+  margin: [sql`(${products.price} - ${products.cost})::float / ${products.price} asc nulls last`, asc(products.name)],
   newest: [desc(products.addedAt), asc(products.name)],
 } as const;
 export type ProductSort = keyof typeof productSorts;
@@ -148,6 +150,7 @@ export async function listAdminProducts(f: { q?: string; category?: string; stat
   if (f.status === "active") where.push(eq(products.active, true));
   if (f.status === "hidden") where.push(eq(products.active, false));
   if (f.status === "low") where.push(and(eq(products.active, true), lte(products.stock, LOW_STOCK)));
+  if (f.status === "no-cost") where.push(isNull(products.cost));
 
   const rows = await db
     .select({
@@ -158,6 +161,7 @@ export async function listAdminProducts(f: { q?: string; category?: string; stat
       categoryId: products.categoryId,
       price: products.price,
       was: products.was,
+      cost: products.cost,
       stock: products.stock,
       active: products.active,
       condition: products.condition,

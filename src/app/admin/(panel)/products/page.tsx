@@ -47,6 +47,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               { value: "active", label: "In the shop" },
               { value: "hidden", label: "Hidden" },
               { value: "low", label: "Low or sold out" },
+              { value: "no-cost", label: "No cost price" },
             ],
           },
           {
@@ -55,8 +56,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             options: [
               { value: "", label: "Sort: shop order" },
               { value: "name", label: "Sort: name A–Z" },
-              { value: "price-asc", label: "Sort: price, low to high" },
-              { value: "price-desc", label: "Sort: price, high to low" },
+              { value: "price-asc", label: "Sort: selling price, low to high" },
+              { value: "price-desc", label: "Sort: selling price, high to low" },
+              { value: "margin", label: "Sort: profit margin, lowest first" },
               { value: "stock", label: "Sort: stock, lowest first" },
               { value: "newest", label: "Sort: newest first" },
             ],

@@ -21,6 +21,7 @@ export type ProductRow = {
   categoryId: string;
   price: number;
   was: number | null;
+  cost: number | null;
   stock: number;
   active: boolean;
   condition: "new" | "refurbished";
@@ -77,11 +78,12 @@ export function ProductsTable({
       ) : (
         <Card>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[880px]">
+            <table className="w-full min-w-[980px]">
               <thead className="border-b border-line">
                 <tr>
                   <th className={th}>Product</th>
                   <th className={th}>Category</th>
+                  <th className={`${th} text-right`}>Cost price</th>
                   <th className={`${th} text-right`}>Selling price</th>
                   <th className={th}>In stock</th>
                   <th className={th}>Status</th>
@@ -91,7 +93,7 @@ export function ProductsTable({
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {rows.length === 0 ? <EmptyRow cols={6}>{empty}</EmptyRow> : rows.map((p) => <Row key={p.id} p={p} category={catNames[p.categoryId] ?? p.categoryId} />)}
+                {rows.length === 0 ? <EmptyRow cols={7}>{empty}</EmptyRow> : rows.map((p) => <Row key={p.id} p={p} category={catNames[p.categoryId] ?? p.categoryId} />)}
               </tbody>
             </table>
           </div>
@@ -147,6 +149,20 @@ function Row({ p, category }: { p: ProductRow; category: string }) {
         </div>
       </td>
       <td className={td}>{category}</td>
+      <td className={`${td} tabular whitespace-nowrap text-right`}>
+        {p.cost == null ? (
+          <Link href={`/admin/products/${p.id}#cost`} className="text-xs font-semibold text-blue hover:underline">
+            Add cost
+          </Link>
+        ) : (
+          <>
+            <span className={active ? "text-ink-2" : ""}>{formatXAF(p.cost)}</span>
+            <p className={`text-xs ${p.cost >= p.price ? "font-semibold text-red" : "text-muted"}`}>
+              {p.cost >= p.price ? "No profit" : `${Math.round(((p.price - p.cost) / p.price) * 100)}% margin`}
+            </p>
+          </>
+        )}
+      </td>
       <td className={`${td} tabular whitespace-nowrap text-right`}>
         <span className="font-semibold">{formatXAF(p.price)}</span>
         {p.was && <p className="text-xs text-muted line-through">{formatXAF(p.was)}</p>}
