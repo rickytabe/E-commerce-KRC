@@ -3,12 +3,11 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { initiatePay } from "@/lib/server/fapshi";
-import { CheckoutError, createOrder, getCustomerOrder, normalisePhone, setPaymentRef, type CartInput } from "@/lib/server/orders";
+import { FapshiError, initiatePay } from "@/lib/server/fapshi";
+import { cancelUnpaidOrder, CheckoutError, createOrder, getCustomerOrder, normalisePhone, setPaymentRef, type CartInput } from "@/lib/server/orders";
 
 export type CheckoutState =
-  | { error?: string; field?: "name" | "phone" | "email" | "region" | "city" | "address" | "cart"; values?: Record<string, string> }
-  | undefined;
+  { error?: string; field?: "name" | "phone" | "email" | "region" | "city" | "address" | "cart"; values?: Record<string, string> } | undefined;
 
 const cartSchema = z
   .array(
@@ -68,9 +67,15 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
     return fail(undefined, "We couldn't save your order. Check your connection and try again.");
   }
 
-  const link = await startPayment(order, values.email || undefined);
+  const pay = await startPayment(order, values.email || undefined);
+  if (pay === "too-large") {
+    return fail(
+      "cart",
+      `Mobile Money can't take a single payment of ${new Intl.NumberFormat("fr-FR").format(order.total)} FCFA. Lower the quantity or split your order, or contact KRC to arrange payment.`,
+    );
+  }
   // The order exists either way; without a link the order page offers "Pay now" again.
-  redirect(link ?? `/order/${order.id}?payment=unavailable`);
+  redirect(pay ?? `/order/${order.id}?payment=unavailable`);
 }
 
 /** Starts a fresh payment for an unpaid order (after a failed or abandoned attempt). */
@@ -78,11 +83,12 @@ export async function payAgain(orderId: string) {
   const order = await getCustomerOrder(orderId);
   if (!order) redirect("/cart");
   if (order.status !== "pending_payment") redirect(`/order/${order.id}`);
-  const link = await startPayment(order);
-  redirect(link ?? `/order/${order.id}?payment=unavailable`);
+  const pay = await startPayment(order);
+  if (pay === "too-large") redirect(`/order/${order.id}?payment=too-large`);
+  redirect(pay ?? `/order/${order.id}?payment=unavailable`);
 }
 
-async function startPayment(order: { id: string; reference: string; total: number }, email?: string) {
+async function startPayment(order: { id: string; reference: string; total: number }, email?: string): Promise<string | "too-large" | null> {
   try {
     const pay = await initiatePay({
       amount: order.total,
@@ -94,6 +100,14 @@ async function startPayment(order: { id: string; reference: string; total: numbe
     await setPaymentRef(order.id, pay.transId);
     return pay.link;
   } catch (e) {
+    if (e instanceof FapshiError && e.isAmount) {
+      // Can never be paid as it is: close it so it doesn't sit in the admin as "awaiting payment".
+      console.warn(`[checkout] Fapshi refused the amount ${order.total} for ${order.reference}; order cancelled.`);
+      await cancelUnpaidOrder(order.id, "Cancelled automatically: amount refused by Fapshi (too large for Mobile Money)").catch((err) =>
+        console.error(`[checkout] couldn't cancel ${order.reference}`, err),
+      );
+      return "too-large" as const;
+    }
     console.error(`[checkout] Fapshi initiate-pay failed for ${order.reference}`, e);
     return null;
   }

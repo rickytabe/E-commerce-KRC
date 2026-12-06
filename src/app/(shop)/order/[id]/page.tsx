@@ -23,7 +23,7 @@ async function Order({ params, searchParams }: Pick<PageProps<"/order/[id]">, "p
   if (!order) notFound();
 
   // Webhooks are sent once and can be missed, so the return page asks Fapshi too.
-  let payment: PaymentState = sp.payment === "unavailable" ? "unavailable" : "pending";
+  let payment: PaymentState = sp.payment === "unavailable" ? "unavailable" : sp.payment === "too-large" ? "too-large" : "pending";
   if (order.status === "pending_payment" && order.paymentRef) {
     try {
       const { payment: p, changed } = await reconcilePayment(order.paymentRef);
@@ -38,7 +38,7 @@ async function Order({ params, searchParams }: Pick<PageProps<"/order/[id]">, "p
   return (
     <OrderView
       order={{ ...shown, createdAt: order.createdAt.toISOString(), paidAt: order.paidAt?.toISOString() ?? null }}
-      payment={order.status === "pending_payment" ? payment : "done"}
+      payment={order.status === "pending_payment" || payment === "too-large" ? payment : "done"}
     />
   );
 }

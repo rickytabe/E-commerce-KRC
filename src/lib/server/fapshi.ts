@@ -40,6 +40,19 @@ function config() {
 
 export const isSandbox = () => (process.env.FAPSHI_BASE_URL ?? "").includes("sandbox");
 
+export class FapshiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly detail: string,
+  ) {
+    super(`Fapshi request failed (${status}): ${detail}`);
+  }
+  /** Fapshi refused the amount itself (too large for Mobile Money, or below 100). Retrying won't help. */
+  get isAmount() {
+    return this.status === 400 && /amount/i.test(this.detail);
+  }
+}
+
 async function call<T>(path: string, init?: { method?: "GET" | "POST"; body?: unknown }): Promise<T> {
   const { base, headers } = config();
   const res = await fetch(`${base}${path}`, {
@@ -50,18 +63,12 @@ async function call<T>(path: string, init?: { method?: "GET" | "POST"; body?: un
     signal: AbortSignal.timeout(15_000),
   });
   const data = (await res.json().catch(() => ({}))) as T & { message?: string };
-  if (!res.ok) throw new Error(`Fapshi ${path} failed (${res.status}): ${data.message ?? "no message"}`);
+  if (!res.ok) throw new FapshiError(res.status, `${path}: ${data.message ?? "no message"}`);
   return data;
 }
 
 /** Starts a payment on Fapshi's hosted page. The link stays valid for 24 hours. */
-export function initiatePay(input: {
-  amount: number;
-  externalId: string;
-  redirectUrl: string;
-  message: string;
-  email?: string;
-}) {
+export function initiatePay(input: { amount: number; externalId: string; redirectUrl: string; message: string; email?: string }) {
   if (!Number.isInteger(input.amount) || input.amount < 100) throw new Error("Fapshi needs a whole amount of at least 100 FCFA.");
   return call<{ link: string; transId: string; dateInitiated: string }>("/initiate-pay", {
     method: "POST",

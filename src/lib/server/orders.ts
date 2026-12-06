@@ -160,6 +160,14 @@ export async function setPaymentRef(orderId: string, transId: string) {
     .where(and(eq(orders.id, orderId), eq(orders.status, "pending_payment")));
 }
 
+/** Closes an unpaid order that can never be paid (e.g. Fapshi refused its amount). Stock was never taken. */
+export async function cancelUnpaidOrder(orderId: string, reason: string) {
+  await db
+    .update(orders)
+    .set({ status: "cancelled", notes: sql`concat_ws(' ', ${orders.notes}, ${`[${reason}]`}::text)`, updatedAt: new Date() })
+    .where(and(eq(orders.id, orderId), eq(orders.status, "pending_payment")));
+}
+
 const MEDIUM: Record<string, "mtn_momo" | "orange_money"> = { "mobile money": "mtn_momo", "orange money": "orange_money" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -175,11 +183,7 @@ export async function reconcilePayment(transId: string): Promise<{ payment: Faps
   if (!UUID.test(orderId) || payment.status !== "SUCCESSFUL") return { payment, changed: false };
 
   const changed = await db.transaction(async (tx) => {
-    const [order] = await tx
-      .select({ id: orders.id, total: orders.total, status: orders.status })
-      .from(orders)
-      .where(eq(orders.id, orderId))
-      .for("update");
+    const [order] = await tx.select({ id: orders.id, total: orders.total, status: orders.status }).from(orders).where(eq(orders.id, orderId)).for("update");
     if (!order) return false;
     if (payment.amount < order.total) {
       console.error(`[fapshi] ${transId} paid ${payment.amount} but order ${orderId} totals ${order.total}; not marking paid.`);
@@ -242,7 +246,14 @@ export async function getCustomerOrder(id: string) {
   });
   if (!order) return null;
   const items = await db
-    .select({ id: orderItems.id, name: orderItems.name, variant: orderItems.variant, unitPrice: orderItems.unitPrice, qty: orderItems.qty, lineTotal: orderItems.lineTotal })
+    .select({
+      id: orderItems.id,
+      name: orderItems.name,
+      variant: orderItems.variant,
+      unitPrice: orderItems.unitPrice,
+      qty: orderItems.qty,
+      lineTotal: orderItems.lineTotal,
+    })
     .from(orderItems)
     .where(eq(orderItems.orderId, id))
     .orderBy(orderItems.id);

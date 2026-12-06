@@ -9,7 +9,7 @@ import { payAgain } from "@/app/(shop)/checkout/actions";
 import { formatXAF } from "@/lib/catalog";
 import { useStore } from "./store-context";
 
-export type PaymentState = "pending" | "failed" | "unavailable" | "done";
+export type PaymentState = "pending" | "failed" | "unavailable" | "too-large" | "done";
 
 type Order = {
   id: string;
@@ -60,14 +60,36 @@ export function OrderView({ order, payment }: { order: Order; payment: PaymentSt
   }, [payment, router]);
 
   const head = paid
-    ? { icon: <CheckCircle2 className="size-8 text-green" aria-hidden />, title: t.orderPaidTitle, body: t.orderPaidBody, tone: "border-green/30 bg-green-tint" }
-    : order.status !== "pending_payment"
-      ? { icon: <XCircle className="size-8 text-muted" aria-hidden />, title: t.orderClosedTitle(t.orderStatus[order.status] ?? order.status), body: "", tone: "border-line bg-white" }
-      : payment === "failed"
-        ? { icon: <XCircle className="size-8 text-red" aria-hidden />, title: t.orderFailedTitle, body: t.orderFailedBody, tone: "border-red/30 bg-red-tint" }
-        : payment === "unavailable"
-          ? { icon: <XCircle className="size-8 text-amber" aria-hidden />, title: t.orderPendingTitle, body: t.orderUnavailable, tone: "border-amber/40 bg-amber-tint" }
-          : { icon: <Clock className="size-8 text-amber" aria-hidden />, title: t.orderPendingTitle, body: t.orderPendingBody, tone: "border-amber/40 bg-amber-tint" };
+    ? {
+        icon: <CheckCircle2 className="size-8 text-green" aria-hidden />,
+        title: t.orderPaidTitle,
+        body: t.orderPaidBody,
+        tone: "border-green/30 bg-green-tint",
+      }
+    : payment === "too-large"
+      ? { icon: <XCircle className="size-8 text-red" aria-hidden />, title: t.orderTooLargeTitle, body: t.orderTooLargeBody, tone: "border-red/30 bg-red-tint" }
+      : order.status !== "pending_payment"
+        ? {
+            icon: <XCircle className="size-8 text-muted" aria-hidden />,
+            title: t.orderClosedTitle(t.orderStatus[order.status] ?? order.status),
+            body: "",
+            tone: "border-line bg-white",
+          }
+        : payment === "failed"
+          ? { icon: <XCircle className="size-8 text-red" aria-hidden />, title: t.orderFailedTitle, body: t.orderFailedBody, tone: "border-red/30 bg-red-tint" }
+          : payment === "unavailable"
+            ? {
+                icon: <XCircle className="size-8 text-amber" aria-hidden />,
+                title: t.orderPendingTitle,
+                body: t.orderUnavailable,
+                tone: "border-amber/40 bg-amber-tint",
+              }
+            : {
+                icon: <Clock className="size-8 text-amber" aria-hidden />,
+                title: t.orderPendingTitle,
+                body: t.orderPendingBody,
+                tone: "border-amber/40 bg-amber-tint",
+              };
 
   const canPay = order.status === "pending_payment";
 
