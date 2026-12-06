@@ -1,10 +1,10 @@
 "use client";
 
-import Form from "next/form";
 import Link from "next/link";
-import { ChevronDown, Heart, MapPin, Menu, Package, Search, ShoppingCart, User } from "lucide-react";
+import { Heart, MapPin, Menu, Package, ShoppingCart, User } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useCatalog } from "./catalog-context";
+import { SearchBox } from "./search-box";
 import { Logo } from "./logo";
 import { useStore } from "./store-context";
 
@@ -84,7 +84,7 @@ export function SiteHeader() {
         </label>
 
         {/* search: inline from lg up; its own row below the category strip on smaller screens */}
-        <SearchForm className="hidden lg:flex lg:flex-1" />
+        <SearchBox className="hidden lg:block lg:flex-1" />
 
         <nav className="ml-auto flex items-center gap-1 lg:ml-0" aria-label={t.account}>
           <Link href="/account" className="grid size-11 place-items-center rounded-md hover:bg-surface md:hidden" aria-label={t.account}>
@@ -139,51 +139,9 @@ export function SiteHeader() {
 
       {/* phone/tablet search row: the only part left on screen when the header compacts */}
       <div ref={mobileSearch} className="px-3 py-2 lg:hidden">
-        <SearchForm className="flex" />
+        <SearchBox className="block" />
       </div>
     </header>
-  );
-}
-
-function SearchForm({ className }: { className: string }) {
-  const { t } = useStore();
-  const { categories } = useCatalog();
-  return (
-    <Form
-      action="/products"
-      role="search"
-      className={`h-11 items-stretch overflow-hidden rounded-lg border-2 border-green bg-white focus-within:ring-2 focus-within:ring-green/25 ${className}`}
-    >
-      <div className="relative hidden border-r border-line bg-surface sm:block">
-        <select
-          name="category"
-          aria-label={t.category}
-          defaultValue=""
-          className="h-full max-w-36 cursor-pointer appearance-none bg-transparent py-0 pl-3 pr-7 text-sm text-ink-2 focus:outline-none"
-        >
-          <option value="">{t.allCategories}</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-      </div>
-      <input
-        type="search"
-        name="q"
-        enterKeyHint="search"
-        placeholder={t.searchPlaceholder}
-        aria-label={t.search}
-        autoComplete="off"
-        className="min-w-0 flex-1 px-3 text-[15px] placeholder:text-muted focus:outline-none"
-      />
-      <button type="submit" className="flex items-center gap-2 bg-green px-4 font-semibold text-white press hover:bg-green-hover sm:px-6" aria-label={t.search}>
-        <Search className="size-5" aria-hidden />
-        <span className="hidden sm:inline">{t.search}</span>
-      </button>
-    </Form>
   );
 }
 

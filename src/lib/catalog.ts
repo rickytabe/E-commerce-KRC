@@ -76,8 +76,11 @@ export function discountPct(p: { price: number; was?: number }) {
   return p.was ? Math.round(((p.was - p.price) / p.was) * 100) : 0;
 }
 
+/** Lower-case and strip accents, so "huracan" finds "Huracán" and "telephone" finds "téléphone". */
+export const foldText = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
 export function searchProducts(products: Product[], categories: Category[], query: ProductQuery) {
-  const terms = (query.q ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  const terms = foldText(query.q ?? "").split(/\s+/).filter(Boolean);
   let list = products.filter((p) => {
     if (query.category && p.category !== query.category) return false;
     if (query.brands?.length && !query.brands.includes(p.brand)) return false;
@@ -86,7 +89,7 @@ export function searchProducts(products: Product[], categories: Category[], quer
     if (query.max != null && p.price > query.max) return false;
     if (query.inStock && p.stock === 0) return false;
     if (terms.length) {
-      const hay = `${p.name} ${p.brand} ${categoryName(categories, p.category)} ${p.highlights.join(" ")}`.toLowerCase();
+      const hay = foldText(`${p.name} ${p.brand} ${categoryName(categories, p.category)} ${p.highlights.join(" ")}`);
       if (!terms.every((t) => hay.includes(t))) return false;
     }
     return true;
