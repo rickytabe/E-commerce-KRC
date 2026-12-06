@@ -1,5 +1,7 @@
 "use client";
 
+import { startTopLoader } from "@/components/top-loader";
+
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -33,6 +35,7 @@ export function SignInForm() {
         );
         return;
       }
+      startTopLoader("/admin");
       router.replace("/admin");
       router.refresh();
     } catch {

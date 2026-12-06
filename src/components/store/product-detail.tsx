@@ -1,5 +1,7 @@
 "use client";
 
+import { startTopLoader } from "@/components/top-loader";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -227,6 +229,7 @@ export function ProductDetail({ product: p }: { product: Product }) {
               disabled={soldOut}
               onClick={() => {
                 add(p, sel, qty);
+                startTopLoader("/cart");
                 router.push("/cart");
               }}
               className="h-12 rounded-lg bg-ink font-semibold text-white press hover:bg-ink-2 disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"

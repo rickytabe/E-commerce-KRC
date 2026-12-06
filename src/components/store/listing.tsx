@@ -1,5 +1,7 @@
 "use client";
 
+import { startTopLoader } from "@/components/top-loader";
+
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -62,7 +64,9 @@ export function Listing() {
     fn(next);
     if (!keepPage) next.delete("page");
     const s = next.toString();
-    router.push(s ? `${pathname}?${s}` : pathname, { scroll: keepPage });
+    const href = s ? `${pathname}?${s}` : pathname;
+    startTopLoader(href);
+    router.push(href, { scroll: keepPage });
   };
   const setParam = (k: string, v?: string) => update((p) => (v ? p.set(k, v) : p.delete(k)));
   const toggleBrand = (b: string) =>

@@ -1,5 +1,7 @@
 "use client";
 
+import { startTopLoader } from "@/components/top-loader";
+
 import { Check, Minus, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useRef, useState } from "react";
@@ -14,7 +16,10 @@ export function ClickableRow({ href, children, className = "" }: { href: string;
         if ((e.target as Element).closest("a,button,input,select,textarea,label")) return;
         if (window.getSelection()?.toString()) return; // selecting text, not opening
         if (e.metaKey || e.ctrlKey) window.open(href, "_blank");
-        else router.push(href);
+        else {
+          startTopLoader(href);
+          router.push(href);
+        }
       }}
       className={`cursor-pointer hover:bg-surface/60 ${className}`}
     >

@@ -1,5 +1,7 @@
 "use client";
 
+import { startTopLoader } from "@/components/top-loader";
+
 import { Loader2, Search, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -40,7 +42,9 @@ export function ListFilters({
       else p.delete(k);
     }
     const qs = p.toString();
-    start(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
+    const href = qs ? `${pathname}?${qs}` : pathname;
+    startTopLoader(href);
+    start(() => router.replace(href, { scroll: false }));
   };
 
   const set = (name: string, value: string, wait = 0) => {

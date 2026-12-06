@@ -1,5 +1,7 @@
 "use client";
 
+import { startTopLoader, stopTopLoader } from "@/components/top-loader";
+
 import { CheckCircle2, AlertCircle, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
@@ -195,6 +197,7 @@ export function useUnsavedGuard(dirty: boolean) {
       if (url.origin !== window.location.origin) return;
       e.preventDefault();
       e.stopPropagation();
+      stopTopLoader(); // the loader saw this click first; nothing loads unless they choose Leave
       confirm({
         title: "Leave without saving?",
         body: "Your changes on this page haven't been saved and will be lost.",
@@ -204,6 +207,7 @@ export function useUnsavedGuard(dirty: boolean) {
       }).then((ok) => {
         if (ok) {
           dirtyRef.current = false;
+          startTopLoader(url.href);
           router.push(url.pathname + url.search + url.hash);
         }
       });

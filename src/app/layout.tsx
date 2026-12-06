@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Archivo } from "next/font/google";
+import { Suspense } from "react";
+import { TopLoader } from "@/components/top-loader";
 import "./globals.css";
 
 const sans = Archivo({
@@ -30,6 +32,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
+        <Suspense>
+          <TopLoader />
+        </Suspense>
         {children}
       </body>
     </html>
