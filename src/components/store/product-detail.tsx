@@ -316,7 +316,7 @@ export function ProductDetail({ product: p }: { product: Product }) {
 
       {/* mobile sticky buy bar */}
       {!soldOut && (
-        <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-line bg-white px-4 py-2.5 shadow-[0_-4px_16px_-6px_rgb(17_19_24/0.15)] lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-line bg-white px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] shadow-[0_-4px_16px_-6px_rgb(17_19_24/0.15)] lg:hidden">
           <span className="min-w-0 flex-1">
             <span className="tabular block text-lg font-bold leading-tight">{formatXAF(unit * qty)}</span>
             <span className="block text-xs text-muted">

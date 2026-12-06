@@ -133,9 +133,9 @@ export function AdminNav({ admin }: { admin: { name: string; email: string; leve
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen flex-col border-r border-line bg-white lg:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-white lg:flex">
         <div className="border-b border-line px-4 py-4">{brand}</div>
-        <div className="flex-1 overflow-y-auto">{nav}</div>
+        <div className="flex-1 overflow-y-auto overscroll-contain">{nav}</div>
         {footer}
       </aside>
 
@@ -149,14 +149,14 @@ export function AdminNav({ admin }: { admin: { name: string; email: string; leve
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Admin menu">
           <div className="scrim-in absolute inset-0 bg-ink/40" aria-hidden onClick={() => setOpen(false)} />
-          <div ref={drawer} className="drawer-in absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white">
+          <div ref={drawer} className="drawer-in absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-white pb-[env(safe-area-inset-bottom,0px)]">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
               {brand}
               <button type="button" data-autofocus onClick={() => setOpen(false)} className="grid size-10 place-items-center rounded-md hover:bg-surface" aria-label="Close menu">
                 <X className="size-5" aria-hidden />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto">{nav}</div>
+            <div className="flex-1 overflow-y-auto overscroll-contain">{nav}</div>
             {footer}
           </div>
         </div>

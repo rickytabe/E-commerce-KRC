@@ -57,6 +57,10 @@ export function SiteFooter() {
               <div className="flex gap-2">
                 <input
                   id="newsletter"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  enterKeyHint="send"
                   required
                   placeholder={t.newsletterPh}
                   className="h-10 min-w-0 flex-1 rounded-lg border border-line px-3 text-sm focus:border-green focus:outline-none"

@@ -50,7 +50,9 @@ export function TrackForm({ compact = false }: { compact?: boolean }) {
             name="reference"
             required
             autoCapitalize="characters"
+            autoCorrect="off"
             autoComplete="off"
+            enterKeyHint="next"
             spellCheck={false}
             placeholder="KRC-XXXXXX"
             defaultValue={state?.values?.reference}

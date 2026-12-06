@@ -111,7 +111,7 @@ export function Listing() {
       </FilterGroup>
 
       <FilterGroup title={t.brand}>
-        <ul className="max-h-64 space-y-0.5 overflow-y-auto pr-1">
+        <ul className="max-h-64 space-y-0.5 overflow-y-auto overscroll-contain pr-1">
           {brands.map((b) => (
             <li key={b}>
               <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-sm hover:bg-surface">
@@ -151,6 +151,7 @@ export function Listing() {
             type="number"
             min={0}
             step={1000}
+            inputMode="numeric"
             defaultValue={min}
             placeholder={t.min}
             aria-label={t.min}
@@ -162,6 +163,8 @@ export function Listing() {
             type="number"
             min={0}
             step={1000}
+            inputMode="numeric"
+            enterKeyHint="done"
             defaultValue={max}
             placeholder={t.max}
             aria-label={t.max}
@@ -337,8 +340,8 @@ export function Listing() {
                 <X className="size-5" aria-hidden />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-4">{filters}</div>
-            <div className="border-t border-line p-4">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-4">{filters}</div>
+            <div className="border-t border-line px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
               <button type="button" onClick={() => setDrawer(false)} className="press h-11 w-full rounded-lg bg-green font-semibold text-white hover:bg-green-hover">
                 {t.results(results.length)}
               </button>

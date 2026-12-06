@@ -165,7 +165,7 @@ export function Combobox({
         <ul
           id={listId}
           role="listbox"
-          className="absolute inset-x-0 top-full z-30 mt-1 max-h-60 overflow-auto rounded-md border border-line bg-white py-1 shadow-lg"
+          className="absolute inset-x-0 top-full z-30 mt-1 max-h-60 overflow-auto overscroll-contain rounded-md border border-line bg-white py-1 shadow-lg"
           onMouseDown={(e) => e.preventDefault()}
         >
           {items.map((it, i) => (

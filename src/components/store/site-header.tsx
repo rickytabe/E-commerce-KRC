@@ -99,6 +99,7 @@ export function SiteHeader() {
           <input
             type="search"
             name="q"
+            enterKeyHint="search"
             placeholder={t.searchPlaceholder}
             aria-label={t.search}
             autoComplete="off"

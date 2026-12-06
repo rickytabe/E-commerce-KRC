@@ -6,7 +6,7 @@ export const metadata = { title: "Sign in" };
 
 export default function AdminSignInPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-10">
+    <div className="flex min-h-svh items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex justify-center">
           <Logo compact />

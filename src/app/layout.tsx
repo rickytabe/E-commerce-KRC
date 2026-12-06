@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
 import { Suspense } from "react";
 import { TopLoader } from "@/components/top-loader";
@@ -26,6 +26,19 @@ export const metadata: Metadata = {
     "Phones, laptops, audio, gaming and accessories at direct-from-China prices. Pay with MTN MoMo, Orange Money or card. Delivered to every region of Cameroon.",
   openGraph: { siteName: "Kerosene Republic", type: "website", locale: "en_CM" },
   twitter: { card: "summary_large_image" },
+};
+
+/**
+ * Phone chrome: paint under the notch (content pads itself with safe-area insets), let the
+ * Android keyboard shrink the layout, and tint the status bar to match the black top strip.
+ */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+  themeColor: "#111318",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

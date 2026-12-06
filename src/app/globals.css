@@ -50,6 +50,44 @@
 
 html {
   scrollbar-color: #b9bec6 var(--krc-surface);
+  /* Phones: no grey flash over tapped controls (they have their own :active feedback),
+     and no font inflation when the phone turns sideways. Pull-to-refresh stays: the
+     store is a scrolling document. */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* viewport-fit=cover lets the page run under the notch; in landscape keep content out of it. */
+body {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* iOS zooms the page into any field under 16px and never zooms back. On touch screens
+   every field is at least 16px; mouse users keep the denser desktop sizes. Unlayered,
+   so it wins over Tailwind's text-* utilities. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* Taps fire at once (no double-tap-zoom wait), and holding a button doesn't select its label. */
+a,
+button,
+summary,
+label,
+[role="button"] {
+  touch-action: manipulation;
+}
+button,
+summary,
+[role="button"] {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 body {
