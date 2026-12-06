@@ -3,7 +3,7 @@ import { randomInt } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
 import { deliveryRegions, orderItems, orders, products, wholesaleTiers } from "@/db/schema";
-import { unitPriceFor } from "@/lib/catalog";
+import { MAX_ONLINE_PAYMENT, unitPriceFor } from "@/lib/catalog";
 import { CATALOG_TAG } from "./catalog";
 import { db } from "./db";
 import { paymentStatus, type FapshiPayment } from "./fapshi";
@@ -139,9 +139,10 @@ export async function createOrder(cart: CartInput, customer: Customer) {
             subtotal,
             deliveryFee: region.fee,
             total,
-            paymentMethod: customer.method,
+            // Above the Mobile Money ceiling the order becomes a purchase request: KRC arranges payment.
+            paymentMethod: total > MAX_ONLINE_PAYMENT ? "cash_on_delivery" : customer.method,
           })
-          .returning({ id: orders.id, reference: orders.reference, total: orders.total });
+          .returning({ id: orders.id, reference: orders.reference, total: orders.total, paymentMethod: orders.paymentMethod });
         await tx.insert(orderItems).values(items.map((i) => ({ ...i, orderId: order.id })));
         return order;
       });

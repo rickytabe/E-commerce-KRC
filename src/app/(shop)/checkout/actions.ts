@@ -29,7 +29,10 @@ async function origin() {
   return `${proto}://${host}`;
 }
 
-/** Saves the order, opens a Fapshi payment for its total and sends the customer to Fapshi's page. */
+/**
+ * Saves the order, opens a Fapshi payment for its total and sends the customer to Fapshi's page.
+ * Orders above MAX_ONLINE_PAYMENT are saved as purchase requests and skip Fapshi.
+ */
 export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<CheckoutState> {
   const values = Object.fromEntries(["name", "phone", "email", "region", "city", "address", "notes", "method"].map((k) => [k, str(form, k)]));
   const fail = (field: NonNullable<CheckoutState>["field"], error: string): CheckoutState => ({ error, field, values });
@@ -49,7 +52,7 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
     return fail("cart", "Your cart couldn't be read. Refresh the page and try again.");
   }
 
-  let order: { id: string; reference: string; total: number };
+  let order: { id: string; reference: string; total: number; paymentMethod: string };
   try {
     order = await createOrder(cart, {
       name: values.name,
@@ -67,6 +70,9 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
     return fail(undefined, "We couldn't save your order. Check your connection and try again.");
   }
 
+  // Purchase request (above the Mobile Money ceiling): no payment link; KRC calls the customer.
+  if (order.paymentMethod === "cash_on_delivery") redirect(`/order/${order.id}`);
+
   const pay = await startPayment(order, values.email || undefined);
   if (pay === "too-large") {
     return fail(
@@ -82,7 +88,7 @@ export async function placeOrder(_prev: CheckoutState, form: FormData): Promise<
 export async function payAgain(orderId: string) {
   const order = await getCustomerOrder(orderId);
   if (!order) redirect("/cart");
-  if (order.status !== "pending_payment") redirect(`/order/${order.id}`);
+  if (order.status !== "pending_payment" || order.paymentMethod === "cash_on_delivery") redirect(`/order/${order.id}`);
   const pay = await startPayment(order);
   if (pay === "too-large") redirect(`/order/${order.id}?payment=too-large`);
   redirect(pay ?? `/order/${order.id}?payment=unavailable`);

@@ -6,8 +6,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Check, ChevronLeft, ChevronRight, CreditCard, MapPin, RotateCcw, ShieldCheck, ShoppingCart, Store, Truck, Heart } from "lucide-react";
-import { discountPct, formatXAF, imgUrl, relatedProducts, unitPriceFor, type Product } from "@/lib/catalog";
+import { Check, ChevronLeft, ChevronRight, CreditCard, MapPin, RotateCcw, ShieldCheck, ShoppingCart, Store, Truck, Heart, PhoneCall } from "lucide-react";
+import { discountPct, formatXAF, imgUrl, MAX_ONLINE_PAYMENT, relatedProducts, unitPriceFor, type Product } from "@/lib/catalog";
 import { useCatalog } from "./catalog-context";
 import { PaymentMarks } from "./payment-marks";
 import { ProductCard } from "./product-card";
@@ -23,6 +23,7 @@ export function ProductDetail({ product: p }: { product: Product }) {
 
   const delta = optionDelta(p, sel.options);
   const unit = unitPriceFor(p.price, qty, p.wholesale, delta);
+  const request = unit * qty > MAX_ONLINE_PAYMENT;
   const base = p.price + delta;
   const pct = discountPct(p);
   const r = regions.find((x) => x.name === region) ?? regions[0];
@@ -229,13 +230,21 @@ export function ProductDetail({ product: p }: { product: Product }) {
               disabled={soldOut}
               onClick={() => {
                 add(p, sel, qty);
-                startTopLoader("/cart");
-                router.push("/cart");
+                // Big-ticket items skip the cart: checkout turns them into a purchase request.
+                const next = request ? "/checkout" : "/cart";
+                startTopLoader(next);
+                router.push(next);
               }}
               className="h-12 rounded-lg bg-ink font-semibold text-white press hover:bg-ink-2 disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
             >
-              {t.buyNow}
+              {request ? t.requestToBuy : t.buyNow}
             </button>
+            {request && !soldOut && (
+              <p className="flex items-start gap-2 rounded-lg bg-surface px-3 py-2 text-sm text-ink-2">
+                <PhoneCall className="mt-0.5 size-4 shrink-0 text-green" aria-hidden />
+                {t.requestNote(formatXAF(MAX_ONLINE_PAYMENT))}
+              </p>
+            )}
             <button
               type="button"
               onClick={() => toggleWish(p.id)}

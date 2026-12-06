@@ -4,9 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useState, useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
-import { ChevronLeft, FlaskConical, Lock, ShoppingCart } from "lucide-react";
+import { ChevronLeft, FlaskConical, Lock, PhoneCall, ShoppingCart } from "lucide-react";
 import { placeOrder, type CheckoutState } from "@/app/(shop)/checkout/actions";
-import { formatXAF, imgUrl } from "@/lib/catalog";
+import { formatXAF, imgUrl, MAX_ONLINE_PAYMENT } from "@/lib/catalog";
 import { createPersistentStore } from "@/lib/persistent-store";
 import mtnMomo from "../../../public/payments/mtn-momo.png";
 import orangeMoney from "../../../public/payments/orange-money.png";
@@ -18,7 +18,12 @@ type Saved = { name?: string; phone?: string; email?: string; city?: string; add
 const detailsStore = createPersistentStore<Saved>("krc-checkout", {});
 
 const noop = () => () => {};
-const useHydrated = () => useSyncExternalStore(noop, () => true, () => false);
+const useHydrated = () =>
+  useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
 
 const input =
   "h-11 w-full rounded-md border border-line bg-white px-3 text-[15px] focus:border-green focus:outline-none focus:ring-2 focus:ring-green/20 aria-[invalid=true]:border-red";
@@ -35,6 +40,8 @@ export function CheckoutView({ sandbox }: { sandbox: boolean }) {
   const r = regions.find((x) => x.name === region) ?? regions[0];
   const subtotal = items.reduce((n, i) => n + i.total, 0);
   const total = subtotal + (r?.fee ?? 0);
+  // Above the Mobile Money ceiling the order goes in as a purchase request (the server decides too).
+  const request = total > MAX_ONLINE_PAYMENT;
   const v = (k: keyof Saved) => state?.values?.[k] ?? saved[k] ?? "";
   const err = (f: NonNullable<CheckoutState>["field"]) => (state?.field === f ? state?.error : undefined);
 
@@ -104,7 +111,16 @@ export function CheckoutView({ sandbox }: { sandbox: boolean }) {
             </h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <Field id="name" label={t.coName} error={err("name")} className="sm:col-span-2">
-                <input id="name" name="name" autoComplete="name" required maxLength={100} defaultValue={v("name")} className={input} {...invalid(err("name"), "name")} />
+                <input
+                  id="name"
+                  name="name"
+                  autoComplete="name"
+                  required
+                  maxLength={100}
+                  defaultValue={v("name")}
+                  className={input}
+                  {...invalid(err("name"), "name")}
+                />
               </Field>
               <Field id="phone" label={t.coPhone} hint={t.coPhoneHint} error={err("phone")}>
                 <div className="flex">
@@ -124,7 +140,15 @@ export function CheckoutView({ sandbox }: { sandbox: boolean }) {
                 </div>
               </Field>
               <Field id="email" label={t.coEmail} hint={t.coEmailHint} error={err("email")}>
-                <input id="email" name="email" type="email" autoComplete="email" defaultValue={v("email")} className={input} {...invalid(err("email"), "email")} />
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  defaultValue={v("email")}
+                  className={input}
+                  {...invalid(err("email"), "email")}
+                />
               </Field>
             </div>
           </fieldset>
@@ -152,7 +176,16 @@ export function CheckoutView({ sandbox }: { sandbox: boolean }) {
                 </select>
               </Field>
               <Field id="city" label={t.coCity} error={err("city")}>
-                <input id="city" name="city" autoComplete="address-level2" required maxLength={80} defaultValue={v("city") || r?.city} className={input} {...invalid(err("city"), "city")} />
+                <input
+                  id="city"
+                  name="city"
+                  autoComplete="address-level2"
+                  required
+                  maxLength={80}
+                  defaultValue={v("city") || r?.city}
+                  className={input}
+                  {...invalid(err("city"), "city")}
+                />
               </Field>
               <Field id="address" label={t.coAddress} hint={t.coAddressHint} error={err("address")} className="sm:col-span-2">
                 <textarea
@@ -173,30 +206,55 @@ export function CheckoutView({ sandbox }: { sandbox: boolean }) {
             </div>
           </fieldset>
 
-          <fieldset className="rounded-lg border border-line bg-white p-4 sm:p-6">
-            <legend className="text-lg font-bold">{t.coPayWith}</legend>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2" role="radiogroup">
-              {(
-                [
-                  ["mtn_momo", "MTN MoMo", mtnMomo],
-                  ["orange_money", "Orange Money", orangeMoney],
-                ] as const
-              ).map(([id, label, logo]) => (
-                <label
-                  key={id}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg border border-line p-3 transition-colors has-[:checked]:border-green has-[:checked]:bg-green-tint has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-green/30"
-                >
-                  <input type="radio" name="method-choice" value={id} checked={method === id} onChange={() => setMethod(id)} className="size-4 accent-[var(--color-green)]" />
-                  <Image src={logo} alt="" height={28} className="h-7 w-auto rounded-[4px]" />
-                  <span className="font-semibold">{label}</span>
-                </label>
-              ))}
-            </div>
-            <p className="mt-3 flex items-start gap-2 text-sm text-ink-2">
-              <Lock className="mt-0.5 size-4 shrink-0 text-green" aria-hidden />
-              {t.coPayHint}
-            </p>
-          </fieldset>
+          {request ? (
+            <section className="rounded-lg border border-green/30 bg-green-tint p-4 sm:p-6" aria-labelledby="request-title">
+              <h2 id="request-title" className="flex items-center gap-2 text-lg font-bold">
+                <PhoneCall className="size-5 text-green" aria-hidden />
+                {t.coRequestTitle}
+              </h2>
+              <p className="mt-2 text-sm text-ink-2">{t.coRequestBody(formatXAF(MAX_ONLINE_PAYMENT))}</p>
+              <ol className="mt-3 space-y-1.5 text-sm text-ink">
+                {t.coRequestSteps.map((step, i) => (
+                  <li key={i} className="flex gap-2">
+                    <span className="tabular grid size-5 shrink-0 place-items-center rounded-full bg-green text-[11px] font-bold text-white">{i + 1}</span>
+                    {step}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : (
+            <fieldset className="rounded-lg border border-line bg-white p-4 sm:p-6">
+              <legend className="text-lg font-bold">{t.coPayWith}</legend>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2" role="radiogroup">
+                {(
+                  [
+                    ["mtn_momo", "MTN MoMo", mtnMomo],
+                    ["orange_money", "Orange Money", orangeMoney],
+                  ] as const
+                ).map(([id, label, logo]) => (
+                  <label
+                    key={id}
+                    className="flex cursor-pointer items-center gap-3 rounded-lg border border-line p-3 transition-colors has-[:checked]:border-green has-[:checked]:bg-green-tint has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-green/30"
+                  >
+                    <input
+                      type="radio"
+                      name="method-choice"
+                      value={id}
+                      checked={method === id}
+                      onChange={() => setMethod(id)}
+                      className="size-4 accent-[var(--color-green)]"
+                    />
+                    <Image src={logo} alt="" height={28} className="h-7 w-auto rounded-[4px]" />
+                    <span className="font-semibold">{label}</span>
+                  </label>
+                ))}
+              </div>
+              <p className="mt-3 flex items-start gap-2 text-sm text-ink-2">
+                <Lock className="mt-0.5 size-4 shrink-0 text-green" aria-hidden />
+                {t.coPayHint}
+              </p>
+            </fieldset>
+          )}
         </div>
 
         <aside className="h-fit space-y-4 rounded-lg border border-line bg-white p-5 lg:sticky lg:top-[150px]">
@@ -242,7 +300,7 @@ export function CheckoutView({ sandbox }: { sandbox: boolean }) {
               <dd className="tabular text-xl font-bold">{formatXAF(total)}</dd>
             </div>
           </dl>
-          <PayButton label={t.coPay(formatXAF(total))} pending={t.coPaying} />
+          <PayButton label={request ? t.coSendRequest : t.coPay(formatXAF(total))} pending={request ? t.coSending : t.coPaying} />
           <p className="text-xs text-ink-2">{t.coAgree}</p>
         </aside>
       </form>

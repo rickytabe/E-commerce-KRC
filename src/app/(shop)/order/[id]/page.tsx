@@ -23,8 +23,9 @@ async function Order({ params, searchParams }: Pick<PageProps<"/order/[id]">, "p
   if (!order) notFound();
 
   // Webhooks are sent once and can be missed, so the return page asks Fapshi too.
-  let payment: PaymentState = sp.payment === "unavailable" ? "unavailable" : sp.payment === "too-large" ? "too-large" : "pending";
-  if (order.status === "pending_payment" && order.paymentRef) {
+  const request = order.paymentMethod === "cash_on_delivery";
+  let payment: PaymentState = request ? "request" : sp.payment === "unavailable" ? "unavailable" : sp.payment === "too-large" ? "too-large" : "pending";
+  if (!request && order.status === "pending_payment" && order.paymentRef) {
     try {
       const { payment: p, changed } = await reconcilePayment(order.paymentRef);
       if (changed) order = (await getCustomerOrder(id)) ?? order;

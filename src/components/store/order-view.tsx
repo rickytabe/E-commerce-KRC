@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
-import { CheckCircle2, Clock, RefreshCw, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, PhoneCall, RefreshCw, XCircle } from "lucide-react";
 import { payAgain } from "@/app/(shop)/checkout/actions";
 import { formatXAF } from "@/lib/catalog";
 import { useRememberOrder } from "./my-orders";
 import { useStore } from "./store-context";
 
-export type PaymentState = "pending" | "failed" | "unavailable" | "too-large" | "done";
+export type PaymentState = "pending" | "failed" | "unavailable" | "too-large" | "request" | "done";
 
 type Order = {
   id: string;
@@ -41,10 +41,12 @@ export function OrderView({ order, payment }: { order: Order; payment: PaymentSt
   const paid = !["pending_payment", "cancelled", "refunded"].includes(order.status);
   useRememberOrder({ id: order.id, reference: order.reference, total: order.total, createdAt: order.createdAt, status: order.status });
 
-  // Paid: the cart has been bought, so empty it on this device.
+  const request = payment === "request" && order.status === "pending_payment";
+
+  // Paid or requested: the cart has been bought (or handed to KRC), so empty it on this device.
   useEffect(() => {
-    if (paid) clear();
-  }, [paid, clear]);
+    if (paid || request) clear();
+  }, [paid, request, clear]);
 
   // Waiting: re-check quietly for a few minutes while the customer confirms on their phone.
   useEffect(() => {
@@ -68,7 +70,9 @@ export function OrderView({ order, payment }: { order: Order; payment: PaymentSt
         body: t.orderPaidBody,
         tone: "border-green/30 bg-green-tint",
       }
-    : payment === "too-large"
+    : request
+      ? { icon: <PhoneCall className="size-8 text-green" aria-hidden />, title: t.orderRequestTitle, body: t.orderRequestBody, tone: "border-green/30 bg-green-tint" }
+      : payment === "too-large"
       ? { icon: <XCircle className="size-8 text-red" aria-hidden />, title: t.orderTooLargeTitle, body: t.orderTooLargeBody, tone: "border-red/30 bg-red-tint" }
       : order.status !== "pending_payment"
         ? {
@@ -93,7 +97,7 @@ export function OrderView({ order, payment }: { order: Order; payment: PaymentSt
                 tone: "border-amber/40 bg-amber-tint",
               };
 
-  const canPay = order.status === "pending_payment";
+  const canPay = order.status === "pending_payment" && !request;
 
   return (
     <div className="mx-auto max-w-[880px] px-4 py-6 lg:px-6">

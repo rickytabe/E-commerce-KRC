@@ -115,6 +115,12 @@ export function relatedProducts(products: Product[], p: Product, n = 8) {
   return products.filter((x) => x.category === p.category && x.id !== p.id).slice(0, n);
 }
 
+/**
+ * Largest single payment Fapshi (Mobile Money) accepts: 10 000 000 FCFA, measured against the
+ * sandbox. Orders above it are taken as purchase requests and KRC arranges payment directly.
+ */
+export const MAX_ONLINE_PAYMENT = 10_000_000;
+
 export const formatXAF = (n: number) =>
   `${new Intl.NumberFormat("fr-FR").format(n).replace(/ | /g, " ")} FCFA`;
 

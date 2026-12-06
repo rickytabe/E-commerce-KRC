@@ -143,7 +143,7 @@ export const paymentLabel: Record<string, string> = {
   mtn_momo: "MTN MoMo",
   orange_money: "Orange Money",
   card: "Card",
-  cash_on_delivery: "Cash on delivery",
+  cash_on_delivery: "Purchase request",
 };
 
 /** Dates in Cameroon time. */
