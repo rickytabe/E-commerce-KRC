@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Check, X } from "lucide-react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Check, Globe, X } from "lucide-react";
 import { dict, type Dict, type Lang } from "@/lib/i18n";
 import { createPersistentStore } from "@/lib/persistent-store";
 import { trackEvent } from "@/lib/analytics";
@@ -27,8 +27,23 @@ const EMPTY_LIST: string[] = [];
 
 const cartStore = createPersistentStore<CartLine[]>("krc-cart", EMPTY_CART);
 const wishStore = createPersistentStore<string[]>("krc-wishlist", EMPTY_LIST);
-const langStore = createPersistentStore<Lang>("krc-lang", "en");
+/** Null until the visitor (or their browser settings) has picked a language. */
+const langStore = createPersistentStore<Lang | null>("krc-lang", null);
+const noop = () => () => {};
 const regionStore = createPersistentStore<string>("krc-region", "Littoral");
+
+/**
+ * The visitor's language from their phone or browser settings: the first of their
+ * preferred languages that the shop speaks. Null when none is English or French.
+ */
+function browserLang(): Lang | null {
+  const prefs = navigator.languages?.length ? navigator.languages : [navigator.language];
+  for (const tag of prefs) {
+    const base = tag?.toLowerCase().split("-")[0];
+    if (base === "fr" || base === "en") return base;
+  }
+  return null;
+}
 
 export const lineKey = (productId: string, sel: Selection) =>
   [productId, sel.color ?? "", ...Object.entries(sel.options).sort().map(([k, v]) => `${k}=${v}`)].join("|");
@@ -76,7 +91,9 @@ const StoreContext = createContext<StoreState | null>(null);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const { byId } = useCatalog();
-  const lang = langStore.useValue();
+  const savedLang = langStore.useValue();
+  const lang: Lang = savedLang ?? "en";
+  const hydrated = useSyncExternalStore(noop, () => true, () => false);
   const region = regionStore.useValue();
   const cart = cartStore.useValue();
   const wishlist = wishStore.useValue();
@@ -105,6 +122,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+
+  /* First visit only: follow the phone's language, or ask when it is neither English nor French.
+     A saved choice (made here or by the EN/FR switch) is never overridden. */
+  const detected = hydrated && savedLang === null ? browserLang() : null;
+  const askLang = hydrated && savedLang === null && detected === null;
+  useEffect(() => {
+    if (!detected) return;
+    langStore.set(detected);
+    trackEvent("set_language", { lang: detected, source: "browser" });
+  }, [detected]);
+  const chooseLang = (l: Lang) => {
+    langStore.set(l);
+    trackEvent("set_language", { lang: l, source: "prompt" });
+  };
 
   const add = useCallback((p: Product, sel: Selection, qty = 1) => {
     const key = lineKey(p.id, sel);
@@ -166,6 +197,38 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   return (
     <StoreContext.Provider value={value}>
       {children}
+      {askLang && (
+        <div
+          role="dialog"
+          aria-labelledby="lang-prompt-title"
+          className="toast-in fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] z-[65] mx-auto max-w-md rounded-xl border border-line bg-white p-4 shadow-[0_12px_32px_-8px_rgb(17_19_24/0.28)] sm:left-auto sm:right-6"
+        >
+          <div className="flex items-start gap-3">
+            <Globe className="mt-0.5 size-5 shrink-0 text-green" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <p id="lang-prompt-title" className="font-semibold">
+                Choose your language <span className="font-normal text-muted">·</span> <span lang="fr">Choisissez votre langue</span>
+              </p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => chooseLang("en")} className="press h-11 rounded-lg border border-line font-semibold hover:bg-surface">
+                  English
+                </button>
+                <button type="button" lang="fr" onClick={() => chooseLang("fr")} className="press h-11 rounded-lg border border-line font-semibold hover:bg-surface">
+                  Français
+                </button>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => chooseLang(lang)}
+              aria-label="Close"
+              className="-mr-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-surface hover:text-ink"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+        </div>
+      )}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-[60] flex justify-center px-4 sm:justify-end sm:pr-6">
         {toast && (
           <div

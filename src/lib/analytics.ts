@@ -15,7 +15,7 @@ type Events = {
   wishlist_add: { product: string };
   search: { query: string; results: number };
   newsletter_signup: Record<string, never>;
-  set_language: { lang: string };
+  set_language: { lang: string; source?: "switch" | "browser" | "prompt" };
 };
 
 export function trackEvent<E extends keyof Events>(name: E, props?: Events[E]) {
