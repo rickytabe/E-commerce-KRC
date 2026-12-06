@@ -2,7 +2,8 @@
 
 import Form from "next/form";
 import Link from "next/link";
-import { ChevronDown, Heart, MapPin, Menu, Search, ShoppingCart, User } from "lucide-react";
+import { ChevronDown, Heart, MapPin, Menu, Package, Search, ShoppingCart, User } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useCatalog } from "./catalog-context";
 import { Logo } from "./logo";
 import { useStore } from "./store-context";
@@ -20,14 +21,22 @@ export function SiteHeader() {
     { href: "/products", label: `${t.moreCategories} ›` },
   ];
 
+  const { header, mobileSearch, compact, collapseBy } = useCompactHeader();
+
   return (
-    <header className="sticky top-0 z-50 bg-white shadow-[0_1px_0_var(--krc-line)]">
+    <header
+      ref={header}
+      data-compact={compact || undefined}
+      style={{ "--collapse": `-${collapseBy}px` } as React.CSSProperties}
+      className="sticky top-0 z-50 bg-white shadow-[0_1px_0_var(--krc-line)] transition-transform duration-200 ease-[var(--ease-out)] motion-reduce:transition-none max-lg:data-compact:translate-y-(--collapse)"
+    >
       {/* utility bar */}
       <div className="bg-ink text-[13px] text-white/80">
-        <div className="mx-auto flex h-8 max-w-[1440px] items-center justify-between gap-4 px-4 lg:px-6">
-          <p className="truncate">{t.topbar}</p>
+        <div className="mx-auto flex h-8 max-w-[1440px] items-center justify-between gap-4 max-sm:justify-end px-4 lg:px-6">
+          <p className="hidden truncate sm:block">{t.topbar}</p>
           <div className="flex shrink-0 items-center gap-4">
-            <Link href="/track" className="hidden hover:text-white sm:inline">
+            <Link href="/track" className="flex items-center gap-1.5 font-semibold text-white hover:text-white sm:font-normal sm:text-white/80">
+              <Package className="size-3.5 sm:hidden" aria-hidden />
               {t.track}
             </Link>
             <Link href="/products" className="hidden hover:text-white sm:inline">
@@ -51,7 +60,7 @@ export function SiteHeader() {
       </div>
 
       {/* main bar */}
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3 lg:flex-nowrap lg:px-6">
+      <div className="mx-auto flex max-w-[1440px] items-center gap-x-5 px-4 py-2 lg:px-6 lg:py-3">
         <Logo />
 
         <label className="relative hidden shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 hover:bg-surface xl:flex">
@@ -74,47 +83,13 @@ export function SiteHeader() {
           </select>
         </label>
 
-        {/* search */}
-        <Form
-          action="/products"
-          role="search"
-          className="order-last flex h-11 w-full items-stretch overflow-hidden rounded-lg border-2 border-green bg-white focus-within:ring-2 focus-within:ring-green/25 lg:order-none lg:flex-1"
-        >
-          <div className="relative hidden border-r border-line bg-surface sm:block">
-            <select
-              name="category"
-              aria-label={t.category}
-              defaultValue=""
-              className="h-full max-w-36 cursor-pointer appearance-none bg-transparent py-0 pl-3 pr-7 text-sm text-ink-2 focus:outline-none"
-            >
-              <option value="">{t.allCategories}</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          </div>
-          <input
-            type="search"
-            name="q"
-            enterKeyHint="search"
-            placeholder={t.searchPlaceholder}
-            aria-label={t.search}
-            autoComplete="off"
-            className="min-w-0 flex-1 px-3 text-[15px] placeholder:text-muted focus:outline-none"
-          />
-          <button
-            type="submit"
-            className="flex items-center gap-2 bg-green px-4 font-semibold text-white press hover:bg-green-hover sm:px-6"
-          >
-            <Search className="size-5" aria-hidden />
-            <span className="hidden sm:inline">{t.search}</span>
-          </button>
-        </Form>
+        {/* search: inline from lg up; its own row below the category strip on smaller screens */}
+        <SearchForm className="hidden lg:flex lg:flex-1" />
 
         <nav className="ml-auto flex items-center gap-1 lg:ml-0" aria-label={t.account}>
+          <Link href="/account" className="grid size-11 place-items-center rounded-md hover:bg-surface md:hidden" aria-label={t.account}>
+            <User className="size-6" aria-hidden />
+          </Link>
           <Link href="/account" className="hidden items-center gap-2 rounded-md px-2 py-1 hover:bg-surface md:flex">
             <User className="size-6" aria-hidden />
             <span className="flex flex-col leading-tight">
@@ -161,8 +136,101 @@ export function SiteHeader() {
           ))}
         </div>
       </nav>
+
+      {/* phone/tablet search row: the only part left on screen when the header compacts */}
+      <div ref={mobileSearch} className="px-3 py-2 lg:hidden">
+        <SearchForm className="flex" />
+      </div>
     </header>
   );
+}
+
+function SearchForm({ className }: { className: string }) {
+  const { t } = useStore();
+  const { categories } = useCatalog();
+  return (
+    <Form
+      action="/products"
+      role="search"
+      className={`h-11 items-stretch overflow-hidden rounded-lg border-2 border-green bg-white focus-within:ring-2 focus-within:ring-green/25 ${className}`}
+    >
+      <div className="relative hidden border-r border-line bg-surface sm:block">
+        <select
+          name="category"
+          aria-label={t.category}
+          defaultValue=""
+          className="h-full max-w-36 cursor-pointer appearance-none bg-transparent py-0 pl-3 pr-7 text-sm text-ink-2 focus:outline-none"
+        >
+          <option value="">{t.allCategories}</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+      </div>
+      <input
+        type="search"
+        name="q"
+        enterKeyHint="search"
+        placeholder={t.searchPlaceholder}
+        aria-label={t.search}
+        autoComplete="off"
+        className="min-w-0 flex-1 px-3 text-[15px] placeholder:text-muted focus:outline-none"
+      />
+      <button type="submit" className="flex items-center gap-2 bg-green px-4 font-semibold text-white press hover:bg-green-hover sm:px-6" aria-label={t.search}>
+        <Search className="size-5" aria-hidden />
+        <span className="hidden sm:inline">{t.search}</span>
+      </button>
+    </Form>
+  );
+}
+
+/**
+ * Below lg the header is ~190px tall. Once the visitor scrolls past it and keeps scrolling
+ * down, slide everything above the search row out of view (the header stays sticky, so it
+ * is a transform, not a layout change). Any upward scroll brings it all back. Search stays
+ * one tap away the whole time.
+ */
+function useCompactHeader() {
+  const header = useRef<HTMLElement>(null);
+  const mobileSearch = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+  const [collapseBy, setCollapseBy] = useState(0);
+
+  useEffect(() => {
+    const el = header.current;
+    const row = mobileSearch.current;
+    if (!el || !row) return;
+    const measure = () => setCollapseBy(row.offsetTop);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+
+    let lastY = window.scrollY;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const y = window.scrollY;
+        const dy = y - lastY;
+        if (y <= el.offsetHeight) setCompact(false);
+        else if (dy > 6 && !el.contains(document.activeElement)) setCompact(true);
+        else if (dy < -6) setCompact(false);
+        if (Math.abs(dy) > 6) lastY = y;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  return { header, mobileSearch, compact, collapseBy };
 }
 
 function Badge({ n }: { n: number }) {
