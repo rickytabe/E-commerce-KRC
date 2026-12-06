@@ -7,6 +7,7 @@ import { useFormStatus } from "react-dom";
 import { CheckCircle2, Clock, RefreshCw, XCircle } from "lucide-react";
 import { payAgain } from "@/app/(shop)/checkout/actions";
 import { formatXAF } from "@/lib/catalog";
+import { useRememberOrder } from "./my-orders";
 import { useStore } from "./store-context";
 
 export type PaymentState = "pending" | "failed" | "unavailable" | "too-large" | "done";
@@ -38,6 +39,7 @@ export function OrderView({ order, payment }: { order: Order; payment: PaymentSt
   const started = useRef(0);
   const [pollingDone, setPollingDone] = useState(false);
   const paid = !["pending_payment", "cancelled", "refunded"].includes(order.status);
+  useRememberOrder({ id: order.id, reference: order.reference, total: order.total, createdAt: order.createdAt, status: order.status });
 
   // Paid: the cart has been bought, so empty it on this device.
   useEffect(() => {

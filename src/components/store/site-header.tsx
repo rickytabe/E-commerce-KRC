@@ -27,7 +27,7 @@ export function SiteHeader() {
         <div className="mx-auto flex h-8 max-w-[1440px] items-center justify-between gap-4 px-4 lg:px-6">
           <p className="truncate">{t.topbar}</p>
           <div className="flex shrink-0 items-center gap-4">
-            <Link href="/account" className="hidden hover:text-white sm:inline">
+            <Link href="/track" className="hidden hover:text-white sm:inline">
               {t.track}
             </Link>
             <Link href="/products" className="hidden hover:text-white sm:inline">

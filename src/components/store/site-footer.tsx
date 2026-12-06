@@ -88,13 +88,13 @@ export function SiteFooter() {
             </a>
           </div>
         </div>
-        {t.footerCols.map((col) => (
+        {t.footerCols.map((col, ci) => (
           <div key={col.title}>
             <h2 className="mb-3 text-sm font-bold">{col.title}</h2>
             <ul className="space-y-2">
-              {col.links.map((l) => (
+              {col.links.map((l, li) => (
                 <li key={l}>
-                  <Link href="/products" className="text-sm text-ink-2 hover:text-blue hover:underline">
+                  <Link href={ci === 1 && li === 0 ? "/track" : "/products"} className="text-sm text-ink-2 hover:text-blue hover:underline">
                     {l}
                   </Link>
                 </li>
