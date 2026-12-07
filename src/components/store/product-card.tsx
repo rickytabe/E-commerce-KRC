@@ -4,7 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { Heart, ShoppingCart } from "lucide-react";
 import { discountPct, formatXAF, imgUrl, type Product } from "@/lib/catalog";
+import { isRequestOnly } from "@/lib/contact";
 import { QtyStepper } from "./qty-stepper";
+import { RequestToBuy } from "./request-to-buy";
 import { defaultSelection, lineKey, useStore } from "./store-context";
 
 /** Grid tile: photo, wishlist, badges, title, price, wholesale hint, add → −/qty/+ stepper. */
@@ -82,7 +84,13 @@ export function ProductCard({ product: p, priority = false }: { product: Product
         </p>
 
         <div className="mt-1.5">
-          {inCart > 0 ? (
+          {isRequestOnly(p) && p.stock > 0 ? (
+            <RequestToBuy
+              product={p}
+              iconClassName="size-4"
+              className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-ink text-sm font-semibold text-white press hover:bg-ink-2"
+            />
+          ) : inCart > 0 ? (
             <QtyStepper size="sm" min={0} value={inCart} max={p.stock} onChange={(n) => setQty(key, n)} label={`${t.qty}: ${p.name}`} />
           ) : (
             <button

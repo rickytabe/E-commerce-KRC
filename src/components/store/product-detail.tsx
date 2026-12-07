@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, ChevronLeft, ChevronRight, CreditCard, MapPin, RotateCcw, ShieldCheck, ShoppingCart, Store, Truck, Heart, PhoneCall } from "lucide-react";
 import { discountPct, formatXAF, imgUrl, MAX_ONLINE_PAYMENT, relatedProducts, unitPriceFor, type Product } from "@/lib/catalog";
+import { isRequestOnly } from "@/lib/contact";
+import { RequestToBuy, WhatsAppIcon } from "./request-to-buy";
 import { useCatalog } from "./catalog-context";
 import { PaymentMarks } from "./payment-marks";
 import { ProductCard } from "./product-card";
@@ -24,6 +26,8 @@ export function ProductDetail({ product: p }: { product: Product }) {
   const delta = optionDelta(p, sel.options);
   const unit = unitPriceFor(p.price, qty, p.wholesale, delta);
   const request = unit * qty > MAX_ONLINE_PAYMENT;
+  const requestOnly = isRequestOnly(p);
+  const extras = [sel.color, ...Object.values(sel.options)].filter(Boolean).join(" · ");
   const base = p.price + delta;
   const pct = discountPct(p);
   const r = regions.find((x) => x.name === region) ?? regions[0];
@@ -216,34 +220,51 @@ export function ProductDetail({ product: p }: { product: Product }) {
           )}
 
           <div className="grid gap-2">
-            <button
-              type="button"
-              disabled={soldOut}
-              onClick={() => add(p, sel, qty)}
-              className="flex h-12 items-center justify-center gap-2 rounded-lg bg-green font-semibold text-white press hover:bg-green-hover disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
-            >
-              <ShoppingCart className="size-5" aria-hidden />
-              {t.add}
-            </button>
-            <button
-              type="button"
-              disabled={soldOut}
-              onClick={() => {
-                add(p, sel, qty);
-                // Big-ticket items skip the cart: checkout turns them into a purchase request.
-                const next = request ? "/checkout" : "/cart";
-                startTopLoader(next);
-                router.push(next);
-              }}
-              className="h-12 rounded-lg bg-ink font-semibold text-white press hover:bg-ink-2 disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
-            >
-              {request ? t.requestToBuy : t.buyNow}
-            </button>
-            {request && !soldOut && (
-              <p className="flex items-start gap-2 rounded-lg bg-surface px-3 py-2 text-sm text-ink-2">
-                <PhoneCall className="mt-0.5 size-4 shrink-0 text-green" aria-hidden />
-                {t.requestNote(formatXAF(MAX_ONLINE_PAYMENT))}
-              </p>
+            {requestOnly && !soldOut ? (
+              <>
+                <RequestToBuy
+                  product={p}
+                  qty={qty}
+                  extras={extras}
+                  className="flex h-12 items-center justify-center gap-2 rounded-lg bg-ink font-semibold text-white press hover:bg-ink-2"
+                />
+                <p className="flex items-start gap-2 rounded-lg bg-surface px-3 py-2 text-sm text-ink-2">
+                  <WhatsAppIcon className="mt-0.5 size-4 shrink-0 text-green" />
+                  {t.requestWhatsAppNote}
+                </p>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled={soldOut}
+                  onClick={() => add(p, sel, qty)}
+                  className="flex h-12 items-center justify-center gap-2 rounded-lg bg-green font-semibold text-white press hover:bg-green-hover disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
+                >
+                  <ShoppingCart className="size-5" aria-hidden />
+                  {t.add}
+                </button>
+                <button
+                  type="button"
+                  disabled={soldOut}
+                  onClick={() => {
+                    add(p, sel, qty);
+                    // Big-ticket items skip the cart: checkout turns them into a purchase request.
+                    const next = request ? "/checkout" : "/cart";
+                    startTopLoader(next);
+                    router.push(next);
+                  }}
+                  className="h-12 rounded-lg bg-ink font-semibold text-white press hover:bg-ink-2 disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
+                >
+                  {request ? t.requestToBuy : t.buyNow}
+                </button>
+                {request && !soldOut && (
+                  <p className="flex items-start gap-2 rounded-lg bg-surface px-3 py-2 text-sm text-ink-2">
+                    <PhoneCall className="mt-0.5 size-4 shrink-0 text-green" aria-hidden />
+                    {t.requestNote(formatXAF(MAX_ONLINE_PAYMENT))}
+                  </p>
+                )}
+              </>
             )}
             <button
               type="button"
@@ -292,7 +313,9 @@ export function ProductDetail({ product: p }: { product: Product }) {
           <ul className="space-y-1 text-sm text-ink-2">
             <li>{t.warranty(p.warrantyMonths)}</li>
             <li>{t.returns}</li>
-            <li>{t.deliveryTo(r.city)}: {t.deliveryEta(r.days).toLowerCase()}, {formatXAF(r.fee)}</li>
+            <li>
+              {t.deliveryTo(r.city)}: {t.deliveryEta(r.days).toLowerCase()}, {formatXAF(r.fee)}
+            </li>
           </ul>
         </section>
         <section className="rounded-lg border border-line bg-white p-5" aria-labelledby="specs">
@@ -332,14 +355,23 @@ export function ProductDetail({ product: p }: { product: Product }) {
               {t.qty}: {qty}
             </span>
           </span>
-          <button
-            type="button"
-            onClick={() => add(p, sel, qty)}
-            className="flex h-11 items-center gap-2 rounded-lg bg-green px-5 font-semibold text-white press"
-          >
-            <ShoppingCart className="size-5" aria-hidden />
-            {t.add}
-          </button>
+          {requestOnly ? (
+            <RequestToBuy
+              product={p}
+              qty={qty}
+              extras={extras}
+              className="flex h-11 items-center gap-2 rounded-lg bg-ink px-5 font-semibold text-white press"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => add(p, sel, qty)}
+              className="flex h-11 items-center gap-2 rounded-lg bg-green px-5 font-semibold text-white press"
+            >
+              <ShoppingCart className="size-5" aria-hidden />
+              {t.add}
+            </button>
+          )}
         </div>
       )}
       <div className="h-16 lg:hidden" aria-hidden />

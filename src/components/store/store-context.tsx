@@ -8,6 +8,7 @@ import { dict, type Dict, type Lang } from "@/lib/i18n";
 import { createPersistentStore } from "@/lib/persistent-store";
 import { trackEvent } from "@/lib/analytics";
 import { imgUrl, unitPriceFor, type Product } from "@/lib/catalog";
+import { isRequestOnly } from "@/lib/contact";
 import { useCatalog } from "./catalog-context";
 
 /* ------------------------------------------------------------ types */
@@ -46,7 +47,13 @@ function browserLang(): Lang | null {
 }
 
 export const lineKey = (productId: string, sel: Selection) =>
-  [productId, sel.color ?? "", ...Object.entries(sel.options).sort().map(([k, v]) => `${k}=${v}`)].join("|");
+  [
+    productId,
+    sel.color ?? "",
+    ...Object.entries(sel.options)
+      .sort()
+      .map(([k, v]) => `${k}=${v}`),
+  ].join("|");
 
 /** Price delta of the selected options. */
 export function optionDelta(p: Product, options: Record<string, string>) {
@@ -93,7 +100,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const { byId } = useCatalog();
   const savedLang = langStore.useValue();
   const lang: Lang = savedLang ?? "en";
-  const hydrated = useSyncExternalStore(noop, () => true, () => false);
+  const hydrated = useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
   const region = regionStore.useValue();
   const cart = cartStore.useValue();
   const wishlist = wishStore.useValue();
@@ -137,25 +148,44 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     trackEvent("set_language", { lang: l, source: "prompt" });
   };
 
-  const add = useCallback((p: Product, sel: Selection, qty = 1) => {
-    const key = lineKey(p.id, sel);
-    cartStore.set((prev) => {
-      const existing = prev.find((l) => l.key === key);
-      if (existing) {
-        return prev.map((l) => (l.key === key ? { ...l, qty: Math.min(l.qty + qty, p.stock) } : l));
-      }
-      return [...prev, { key, productId: p.id, color: sel.color, options: sel.options, qty: Math.min(qty, p.stock) }];
-    });
-    trackEvent("add_to_cart", { product: p.slug, category: p.category });
-    // Same element updates in place on repeat adds, so it doesn't replay its entrance.
-    setToast({ product: p, leaving: false });
-    arm();
-  }, [arm]);
+  // Big-ticket products are bought through WhatsApp: clear any left in an older cart.
+  useEffect(() => {
+    if (
+      cart.some((l) => {
+        const p = byId(l.productId);
+        return p && isRequestOnly(p);
+      })
+    ) {
+      cartStore.set((prev) =>
+        prev.filter((l) => {
+          const p = byId(l.productId);
+          return !(p && isRequestOnly(p));
+        }),
+      );
+    }
+  }, [cart, byId]);
+
+  const add = useCallback(
+    (p: Product, sel: Selection, qty = 1) => {
+      if (isRequestOnly(p)) return;
+      const key = lineKey(p.id, sel);
+      cartStore.set((prev) => {
+        const existing = prev.find((l) => l.key === key);
+        if (existing) {
+          return prev.map((l) => (l.key === key ? { ...l, qty: Math.min(l.qty + qty, p.stock) } : l));
+        }
+        return [...prev, { key, productId: p.id, color: sel.color, options: sel.options, qty: Math.min(qty, p.stock) }];
+      });
+      trackEvent("add_to_cart", { product: p.slug, category: p.category });
+      // Same element updates in place on repeat adds, so it doesn't replay its entrance.
+      setToast({ product: p, leaving: false });
+      arm();
+    },
+    [arm],
+  );
 
   const setQty = useCallback((key: string, qty: number) => {
-    cartStore.set((prev) =>
-      qty <= 0 ? prev.filter((l) => l.key !== key) : prev.map((l) => (l.key === key ? { ...l, qty } : l)),
-    );
+    cartStore.set((prev) => (qty <= 0 ? prev.filter((l) => l.key !== key) : prev.map((l) => (l.key === key ? { ...l, qty } : l))));
   }, []);
 
   const remove = useCallback((key: string) => cartStore.set((prev) => prev.filter((l) => l.key !== key)), []);
@@ -213,7 +243,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 <button type="button" onClick={() => chooseLang("en")} className="press h-11 rounded-lg border border-line font-semibold hover:bg-surface">
                   English
                 </button>
-                <button type="button" lang="fr" onClick={() => chooseLang("fr")} className="press h-11 rounded-lg border border-line font-semibold hover:bg-surface">
+                <button
+                  type="button"
+                  lang="fr"
+                  onClick={() => chooseLang("fr")}
+                  className="press h-11 rounded-lg border border-line font-semibold hover:bg-surface"
+                >
                   Français
                 </button>
               </div>
@@ -229,7 +264,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       )}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-[60] flex justify-center px-4 sm:justify-end sm:pr-6">
+      <div
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-[60] flex justify-center px-4 sm:justify-end sm:pr-6"
+      >
         {toast && (
           <div
             onMouseEnter={() => {

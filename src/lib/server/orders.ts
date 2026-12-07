@@ -4,6 +4,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
 import { deliveryRegions, orderItems, orders, products, wholesaleTiers } from "@/db/schema";
 import { MAX_ONLINE_PAYMENT, unitPriceFor } from "@/lib/catalog";
+import { isRequestOnly } from "@/lib/contact";
 import { CATALOG_TAG } from "./catalog";
 import { db } from "./db";
 import { paymentStatus, type FapshiPayment } from "./fapshi";
@@ -79,6 +80,7 @@ export async function createOrder(cart: CartInput, customer: Customer) {
   const items = lines.map((l) => {
     const p = byId.get(l.productId);
     if (!p || !p.active) throw new CheckoutError("A product in your cart is no longer sold.", "unavailable");
+    if (isRequestOnly(p)) throw new CheckoutError(`${p.name} is sold through our team on WhatsApp. Remove it from your cart and use Request to buy.`, "unavailable", p.name);
     if (l.color && !p.colors?.some((c) => c.name === l.color)) throw new CheckoutError("A colour in your cart is no longer offered.", "variant", p.name);
 
     let delta = 0;

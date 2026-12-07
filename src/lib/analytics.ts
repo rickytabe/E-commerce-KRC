@@ -12,6 +12,7 @@ import { track } from "@vercel/analytics";
  */
 type Events = {
   add_to_cart: { product: string; category: string };
+  whatsapp_request: { product: string };
   wishlist_add: { product: string };
   search: { query: string; results: number };
   newsletter_signup: Record<string, never>;
