@@ -179,6 +179,25 @@ export const orderItems = pgTable(
   (t) => [index("order_items_order_idx").on(t.orderId), check("order_items_qty_positive", sql`${t.qty} > 0`)],
 );
 
+/**
+ * Order tracking history: one row per status change (status set) or update
+ * posted for the customer (note only, e.g. "Arrived at our Douala warehouse").
+ * The customer's order page shows these as a timeline.
+ */
+export const orderEvents = pgTable(
+  "order_events",
+  {
+    id: serial("id").primaryKey(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    status: orderStatusEnum("status"),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("order_events_order_idx").on(t.orderId, t.createdAt)],
+);
+
 /* ------------------------------------------------------------ staff */
 
 /**

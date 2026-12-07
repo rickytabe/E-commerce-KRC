@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
-import { CheckCircle2, Clock, PhoneCall, RefreshCw, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, MessageSquareText, Package, PackageCheck, PhoneCall, RefreshCw, Truck, XCircle } from "lucide-react";
 import { payAgain } from "@/app/(shop)/checkout/actions";
 import { formatXAF } from "@/lib/catalog";
+import { buildTimeline, type TrackEvent } from "@/lib/order-tracking";
 import { useRememberOrder } from "./my-orders";
 import { useStore } from "./store-context";
 
@@ -26,11 +27,22 @@ type Order = {
   total: number;
   createdAt: string;
   paidAt: string | null;
+  updatedAt: string;
+  events: TrackEvent[];
+  deliveryDays: number | null;
   items: { id: number; name: string; variant: string | null; unitPrice: number; qty: number; lineTotal: number }[];
 };
 
 const POLL_MS = 12_000; // Fapshi allows 6 status checks a minute per payment.
 const POLL_FOR_MS = 3 * 60_000;
+const TRACK_REFRESH_MS = 60_000;
+
+const STAGE_ICON: Record<string, React.ReactNode> = {
+  paid: <CheckCircle2 className="size-8 text-green" aria-hidden />,
+  packed: <Package className="size-8 text-green" aria-hidden />,
+  shipped: <Truck className="size-8 text-green" aria-hidden />,
+  delivered: <PackageCheck className="size-8 text-green" aria-hidden />,
+};
 
 export function OrderView({ order, payment }: { order: Order; payment: PaymentState }) {
   const { t, clear } = useStore();
@@ -63,11 +75,21 @@ export function OrderView({ order, payment }: { order: Order; payment: PaymentSt
     return () => clearInterval(timer);
   }, [payment, router]);
 
+  // Being prepared or on its way: pick up new stages and updates while the page is open.
+  const moving = (paid || request) && order.status !== "delivered" && order.status !== "cancelled" && order.status !== "refunded";
+  useEffect(() => {
+    if (!moving) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) router.refresh();
+    }, TRACK_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [moving, router]);
+
   const head = paid
     ? {
-        icon: <CheckCircle2 className="size-8 text-green" aria-hidden />,
-        title: t.orderPaidTitle,
-        body: t.orderPaidBody,
+        icon: STAGE_ICON[order.status] ?? STAGE_ICON.paid,
+        title: t.stageTitle[order.status] ?? t.orderPaidTitle,
+        body: t.stageBody[order.status] ?? t.orderPaidBody,
         tone: "border-green/30 bg-green-tint",
       }
     : request
@@ -129,6 +151,8 @@ export function OrderView({ order, payment }: { order: Order; payment: PaymentSt
         </div>
       </section>
 
+      {(paid || request || order.paidAt) && <Tracking order={order} />}
+
       <div className="mt-5 grid gap-5 md:grid-cols-[1fr_280px]">
         <section className="rounded-lg border border-line bg-white p-4 sm:p-6" aria-labelledby="items-title">
           <h2 id="items-title" className="text-lg font-bold">
@@ -185,6 +209,98 @@ export function OrderView({ order, payment }: { order: Order; payment: PaymentSt
         </aside>
       </div>
     </div>
+  );
+}
+
+function useFormatDate() {
+  const { lang } = useStore();
+  return (iso: string, withTime = true) =>
+    new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", {
+      weekday: withTime ? undefined : "long",
+      day: "numeric",
+      month: "short",
+      ...(withTime && { hour: "2-digit", minute: "2-digit" }),
+      timeZone: "Africa/Douala",
+    }).format(new Date(iso));
+}
+
+function Tracking({ order }: { order: Order }) {
+  const { t } = useStore();
+  const fmt = useFormatDate();
+  const { steps, stopped, stoppedAt, updates } = buildTimeline(order);
+  const expected =
+    !stopped && order.paidAt && order.deliveryDays != null && order.status !== "delivered"
+      ? new Date(new Date(order.paidAt).getTime() + order.deliveryDays * 86_400_000).toISOString()
+      : null;
+
+  return (
+    <section className="mt-5 rounded-lg border border-line bg-white p-4 sm:p-6" aria-labelledby="track-title">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="track-title" className="text-lg font-bold">
+          {t.trackHeading}
+        </h2>
+        {expected && <p className="text-sm font-semibold text-green">{t.trackExpected(fmt(expected, false))}</p>}
+      </div>
+
+      <ol className="mt-4 md:grid md:grid-cols-5 md:gap-2">
+        {steps.map((s, i) => {
+          const last = i === steps.length - 1;
+          return (
+            <li key={s.status} className="relative flex gap-3 pb-5 last:pb-0 md:flex-col md:gap-2 md:pb-0" aria-current={s.current ? "step" : undefined}>
+              {!last && (
+                <span
+                  aria-hidden
+                  className={`absolute top-6 bottom-0 left-[11px] w-0.5 md:top-[11px] md:right-0 md:bottom-auto md:left-8 md:h-0.5 md:w-auto ${steps[i + 1].done ? "bg-green" : "bg-line"}`}
+                />
+              )}
+              <span
+                aria-hidden
+                className={`relative z-[1] grid size-6 shrink-0 place-items-center rounded-full border-2 ${
+                  s.done ? "border-green bg-green text-white" : "border-line bg-white"
+                } ${s.current ? "ring-4 ring-green/20" : ""}`}
+              >
+                {s.done && <CheckCircle2 className="size-4" strokeWidth={2.5} />}
+              </span>
+              <span className="min-w-0 md:pr-2">
+                <span className={`block text-sm font-semibold ${s.done ? "" : "text-muted"}`}>{t.trackSteps[s.status]}</span>
+                {s.at ? (
+                  <span className="tabular block text-xs text-ink-2">{fmt(s.at)}</span>
+                ) : (
+                  <span className="block text-xs text-muted md:hidden">{t.trackStepHints[s.status]}</span>
+                )}
+                {s.current && <span className="mt-0.5 block text-xs text-ink-2 max-md:hidden">{t.trackStepHints[s.status]}</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+
+      {stopped && stoppedAt && (
+        <p className="mt-4 rounded-md bg-surface px-3 py-2 text-sm text-ink-2">
+          {t.trackStopped((t.orderStatus[order.status] ?? order.status).toLowerCase(), fmt(stoppedAt))}
+        </p>
+      )}
+
+      {updates.length > 0 && (
+        <div className="mt-5 border-t border-line pt-4">
+          <h3 className="flex items-center gap-2 text-sm font-bold">
+            <MessageSquareText className="size-4 text-green" aria-hidden />
+            {t.trackUpdates}
+          </h3>
+          <ul className="mt-2 space-y-3">
+            {updates.map((u) => (
+              <li key={u.id} className="border-l-2 border-green/40 pl-3 text-sm">
+                <p className="whitespace-pre-line">{u.note}</p>
+                <p className="tabular mt-0.5 text-xs text-muted">
+                  {fmt(u.createdAt)}
+                  {u.status && ` · ${t.trackSteps[u.status] ?? t.orderStatus[u.status] ?? u.status}`}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
   );
 }
 

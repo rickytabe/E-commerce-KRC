@@ -38,7 +38,13 @@ async function Order({ params, searchParams }: Pick<PageProps<"/order/[id]">, "p
   const { paymentRef: _ref, ...shown } = order; // eslint-disable-line @typescript-eslint/no-unused-vars
   return (
     <OrderView
-      order={{ ...shown, createdAt: order.createdAt.toISOString(), paidAt: order.paidAt?.toISOString() ?? null }}
+      order={{
+        ...shown,
+        createdAt: order.createdAt.toISOString(),
+        paidAt: order.paidAt?.toISOString() ?? null,
+        updatedAt: order.updatedAt.toISOString(),
+        events: order.events.map((e) => ({ ...e, createdAt: e.createdAt.toISOString() })),
+      }}
       payment={order.status === "pending_payment" || payment === "too-large" ? payment : "done"}
     />
   );

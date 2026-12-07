@@ -3,11 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Check } from "lucide-react";
-import { setOrderStatus } from "@/app/admin/(panel)/actions";
+import { postOrderUpdate, setOrderStatus } from "@/app/admin/(panel)/actions";
+import { buildTimeline, TRACK_FLOW as FLOW, type TrackEvent } from "@/lib/order-tracking";
 import { safely, useConfirm, useToast } from "./feedback";
 import { btnDanger, btnPrimary, btnSecondary, fmtDate, inputCls, orderStatusLabel } from "./ui";
 
-const FLOW = ["pending_payment", "paid", "packed", "shipped", "delivered"] as const;
 const NEXT_LABEL: Record<string, string> = {
   pending_payment: "Mark as paid",
   paid: "Mark as packed",
@@ -34,6 +34,7 @@ export function OrderStatusControl({
   createdAt,
   paidAt,
   updatedAt,
+  events,
 }: {
   id: string;
   reference: string;
@@ -42,20 +43,33 @@ export function OrderStatusControl({
   createdAt: string;
   paidAt: string | null;
   updatedAt: string;
+  events: TrackEvent[];
 }) {
   const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const [pending, start] = useTransition();
   const [manual, setManual] = useState(status);
+  const [note, setNote] = useState("");
+  const timeline = buildTimeline({ status, createdAt, paidAt, updatedAt, events });
 
   const go = (to: string, undo = true) =>
     start(async () => {
       const from = status;
-      const res = await safely(() => setOrderStatus(id, to));
+      const res = await safely(() => setOrderStatus(id, to, undo ? note : undefined));
       if (res?.error) return toast(res.error, { tone: "error" });
+      if (undo) setNote("");
       router.refresh();
       toast(`Order ${reference}: ${orderStatusLabel[to].toLowerCase()}.`, undo ? { action: { label: "Undo", run: () => go(from, false) } } : undefined);
+    });
+
+  const post = () =>
+    start(async () => {
+      const res = await safely(() => postOrderUpdate(id, note));
+      if (res?.error) return toast(res.error, { tone: "error" });
+      setNote("");
+      router.refresh();
+      toast("Update posted. The customer sees it on their order page.");
     });
 
   const at = FLOW.indexOf(status as (typeof FLOW)[number]);
@@ -67,9 +81,10 @@ export function OrderStatusControl({
     <div className="space-y-4">
       <ol className="space-y-0">
         {FLOW.map((s, i) => {
-          const done = !stopped && i <= at;
-          const current = !stopped && i === at;
-          const when = s === "pending_payment" ? createdAt : s === "paid" ? paidAt : current ? updatedAt : null;
+          const step = timeline.steps[i];
+          const done = step.done;
+          const current = step.current;
+          const when = step.at;
           return (
             <li key={s} className="relative flex gap-3 pb-4 last:pb-0">
               {i < FLOW.length - 1 && <span aria-hidden className={`absolute left-[11px] top-6 h-[calc(100%-24px)] w-0.5 ${done && i < at ? "bg-green" : "bg-line"}`} />}
@@ -93,8 +108,31 @@ export function OrderStatusControl({
 
       {stopped && (
         <p className={`rounded-md px-3 py-2 text-sm font-semibold ${status === "refunded" ? "bg-red-tint text-red" : "bg-surface text-ink-2"}`}>
-          {status === "refunded" ? "Refunded" : "Cancelled"} on {fmtDate(updatedAt)}.
+          {status === "refunded" ? "Refunded" : "Cancelled"} on {fmtDate(timeline.stoppedAt ?? updatedAt)}.
         </p>
+      )}
+
+      {!stopped && (
+        <div className="space-y-2">
+          <label htmlFor="track-note" className="block text-sm font-semibold">
+            Update for the customer <span className="font-normal text-muted">(optional)</span>
+          </label>
+          <textarea
+            id="track-note"
+            rows={2}
+            maxLength={280}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="e.g. Left Guangzhou by air · Arrived at our Douala warehouse · Driver will call before 2 pm"
+            className={`${inputCls} h-auto py-2`}
+          />
+          <p className="text-xs text-muted">Shown on the customer&apos;s tracking page. Sent with the next step, or on its own with Post update.</p>
+          {note.trim().length >= 3 && (
+            <button type="button" disabled={pending} onClick={post} className={`${btnSecondary} w-full`}>
+              Post update only
+            </button>
+          )}
+        </div>
       )}
 
       {next && flowNext && (
@@ -131,6 +169,23 @@ export function OrderStatusControl({
           </button>
         )}
       </div>
+
+      {timeline.updates.length > 0 && (
+        <div>
+          <p className="mb-1.5 text-sm font-semibold">Updates sent</p>
+          <ul className="space-y-2">
+            {timeline.updates.map((u) => (
+              <li key={u.id} className="rounded-md bg-surface px-3 py-2 text-sm">
+                <p className="text-ink">{u.note}</p>
+                <p className="mt-0.5 text-xs text-muted">
+                  {fmtDate(u.createdAt)}
+                  {u.status && ` · ${orderStatusLabel[u.status]}`}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <details className="group rounded-md border border-line">
         <summary className="cursor-pointer list-none px-3 py-2 text-sm font-semibold text-ink-2 hover:text-ink">

@@ -8,6 +8,7 @@ import { categories, deliveryRegions, orderItems, orders, productImages, product
 import { requireAdmin, requireSuper } from "@/lib/server/admin-auth";
 import { CATALOG_TAG } from "@/lib/server/catalog";
 import { db } from "@/lib/server/db";
+import { logOrderEvent } from "@/lib/server/orders";
 
 export type FormState = { ok?: boolean; error?: string; fields?: Record<string, string> } | undefined;
 
@@ -271,7 +272,7 @@ export async function saveRegions(list: unknown): Promise<FormState> {
 
 const statuses = orders.status.enumValues;
 
-export async function setOrderStatus(id: string, status: string): Promise<FormState> {
+export async function setOrderStatus(id: string, status: string, note?: string): Promise<FormState> {
   const admin = await requireAdmin();
   if (!statuses.includes(status as (typeof statuses)[number])) return { error: "Unknown status." };
   if (status === "refunded" && admin.level !== "super") return { error: "Only a super admin can mark an order as refunded." };
@@ -280,5 +281,17 @@ export async function setOrderStatus(id: string, status: string): Promise<FormSt
     .update(orders)
     .set({ status: s, updatedAt: new Date(), ...(s === "paid" ? { paidAt: sql`coalesce(${orders.paidAt}, now())` } : {}) })
     .where(eq(orders.id, id));
+  await logOrderEvent(id, s, note?.slice(0, 280));
+  return { ok: true };
+}
+
+/** A tracking update for the customer without changing the status, e.g. "Arrived at our Douala warehouse". */
+export async function postOrderUpdate(id: string, note: string): Promise<FormState> {
+  await requireAdmin();
+  const text = note.trim().slice(0, 280);
+  if (text.length < 3) return { error: "Write a short update for the customer." };
+  const [o] = await db.select({ id: orders.id }).from(orders).where(eq(orders.id, id));
+  if (!o) return { error: "Order not found." };
+  await logOrderEvent(id, null, text);
   return { ok: true };
 }

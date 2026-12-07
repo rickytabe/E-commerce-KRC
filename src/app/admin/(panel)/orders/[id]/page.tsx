@@ -4,12 +4,13 @@ import { Badge, Card, fmtDate, orderStatusLabel, orderStatusTone, PageHeader, pa
 import { formatXAF } from "@/lib/catalog";
 import { getAdmin } from "@/lib/server/admin-auth";
 import { getOrder } from "@/lib/server/admin-data";
+import { getOrderEvents } from "@/lib/server/orders";
 
 export const metadata = { title: "Order" };
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [o, admin] = await Promise.all([getOrder(id), getAdmin()]);
+  const [o, admin, events] = await Promise.all([getOrder(id), getAdmin(), getOrderEvents(id)]);
   if (!o) notFound();
 
   const rows: [string, React.ReactNode][] = [
@@ -81,6 +82,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                 createdAt={o.createdAt.toISOString()}
                 paidAt={o.paidAt ? o.paidAt.toISOString() : null}
                 updatedAt={o.updatedAt.toISOString()}
+                events={events.map((e) => ({ ...e, createdAt: e.createdAt.toISOString() }))}
               />
               <dl className="space-y-1 border-t border-line pt-3 text-sm">
                 <div className="flex justify-between gap-3">

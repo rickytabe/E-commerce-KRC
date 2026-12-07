@@ -1,8 +1,8 @@
 import "server-only";
 import { randomInt } from "node:crypto";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
-import { deliveryRegions, orderItems, orders, products, wholesaleTiers } from "@/db/schema";
+import { deliveryRegions, orderEvents, orderItems, orders, products, wholesaleTiers } from "@/db/schema";
 import { MAX_ONLINE_PAYMENT, unitPriceFor } from "@/lib/catalog";
 import { isRequestOnly } from "@/lib/contact";
 import { CATALOG_TAG } from "./catalog";
@@ -126,7 +126,7 @@ export async function createOrder(cart: CartInput, customer: Customer) {
 
   for (let attempt = 0; ; attempt++) {
     try {
-      return await db.transaction(async (tx) => {
+      const created = await db.transaction(async (tx) => {
         const [order] = await tx
           .insert(orders)
           .values({
@@ -148,11 +148,41 @@ export async function createOrder(cart: CartInput, customer: Customer) {
         await tx.insert(orderItems).values(items.map((i) => ({ ...i, orderId: order.id })));
         return order;
       });
+      await logOrderEvent(created.id, "pending_payment");
+      return created;
     } catch (e) {
       // Unique reference clash: try a fresh one (rare; 31^6 combinations).
       if (attempt < 3 && String((e as { code?: string }).code ?? (e as { cause?: { code?: string } }).cause?.code) === "23505") continue;
       throw e;
     }
+  }
+}
+
+type OrderStatus = (typeof orders.status.enumValues)[number];
+
+/**
+ * Adds a line to the order's tracking history. Best effort and outside any transaction: the
+ * history must never block an order, a payment or a status change (and until the order_events
+ * migration has run, the table may not exist yet).
+ */
+export async function logOrderEvent(orderId: string, status: OrderStatus | null, note?: string | null) {
+  try {
+    await db.insert(orderEvents).values({ orderId, status, note: note?.trim() || null });
+  } catch (e) {
+    console.warn(`[orders] couldn't record tracking event for ${orderId}`, (e as Error).message);
+  }
+}
+
+/** The tracking history, oldest first; empty if there is none (or no table yet). */
+export async function getOrderEvents(orderId: string) {
+  try {
+    return await db
+      .select({ id: orderEvents.id, status: orderEvents.status, note: orderEvents.note, createdAt: orderEvents.createdAt })
+      .from(orderEvents)
+      .where(eq(orderEvents.orderId, orderId))
+      .orderBy(asc(orderEvents.createdAt), asc(orderEvents.id));
+  } catch {
+    return [];
   }
 }
 
@@ -165,10 +195,12 @@ export async function setPaymentRef(orderId: string, transId: string) {
 
 /** Closes an unpaid order that can never be paid (e.g. Fapshi refused its amount). Stock was never taken. */
 export async function cancelUnpaidOrder(orderId: string, reason: string) {
-  await db
+  const done = await db
     .update(orders)
     .set({ status: "cancelled", notes: sql`concat_ws(' ', ${orders.notes}, ${`[${reason}]`}::text)`, updatedAt: new Date() })
-    .where(and(eq(orders.id, orderId), eq(orders.status, "pending_payment")));
+    .where(and(eq(orders.id, orderId), eq(orders.status, "pending_payment")))
+    .returning({ id: orders.id });
+  if (done.length) await logOrderEvent(orderId, "cancelled");
 }
 
 const MEDIUM: Record<string, "mtn_momo" | "orange_money"> = { "mobile money": "mtn_momo", "orange money": "orange_money" };
@@ -220,7 +252,10 @@ export async function reconcilePayment(transId: string): Promise<{ payment: Faps
     return true;
   });
 
-  if (changed) revalidateTag(CATALOG_TAG, "max");
+  if (changed) {
+    await logOrderEvent(orderId, "paid");
+    revalidateTag(CATALOG_TAG, "max");
+  }
   return { payment, changed };
 }
 
@@ -245,6 +280,7 @@ export async function getCustomerOrder(id: string) {
       paymentRef: true,
       createdAt: true,
       paidAt: true,
+      updatedAt: true,
     },
   });
   if (!order) return null;
@@ -260,5 +296,9 @@ export async function getCustomerOrder(id: string) {
     .from(orderItems)
     .where(eq(orderItems.orderId, id))
     .orderBy(orderItems.id);
-  return { ...order, items };
+  const [events, [region]] = await Promise.all([
+    getOrderEvents(id),
+    db.select({ days: deliveryRegions.days }).from(deliveryRegions).where(eq(deliveryRegions.name, order.region)),
+  ]);
+  return { ...order, items, events, deliveryDays: region?.days ?? null };
 }
